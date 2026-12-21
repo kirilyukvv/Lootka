@@ -82,9 +82,9 @@ export function Onboarding() {
 
       {step === 'you' && (
         <>
-          <p className="text-muted-foreground">{t('ob.you.sub')}</p>
           <MemberForm
             self
+            big
             color="sky"
             submitLabel={t('common.next')}
             onSubmit={(m) => {
