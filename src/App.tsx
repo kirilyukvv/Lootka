@@ -3,12 +3,13 @@ import { Coins, House, Scroll, Users } from 'lucide-react'
 import { cx, Button } from './components/ui'
 import { t, useLang, type Key } from './lib/i18n'
 import { todayISO } from './lib/money'
-import { Auth } from './screens/Auth'
+import { Auth, NewPassword } from './screens/Auth'
 import { Family } from './screens/Family'
 import { Home } from './screens/Home'
 import { Money } from './screens/Money'
 import { Onboarding } from './screens/Onboarding'
 import { Quests } from './screens/Quests'
+import { supabase } from './lib/supabase'
 import { useStore } from './store'
 
 export type Tab = 'home' | 'money' | 'quests' | 'family'
@@ -24,18 +25,21 @@ const TABS: { id: Tab; icon: typeof House; label: Key }[] = [
 
 export function App() {
   useLang()
-  const { session, data, error, reload } = useStore()
+  const { session, data, error, reload, recovery, endRecovery } = useStore()
 
   if (!session) return <Auth />
+  if (recovery) return <NewPassword onDone={endRecovery} />
   if (data === undefined)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
         <p className="text-2xl font-semibold tracking-tight">Lootka</p>
         {error && (
           <>
-            <p className="text-center text-muted-foreground">{t('err.generic')}</p>
-            <Button variant="outline" onClick={() => void reload()}>
-              OK
+            <p className="text-center text-muted-foreground">{t('err.load')}</p>
+            <p className="text-center text-xs break-all text-muted-foreground">{error}</p>
+            <Button onClick={() => void reload()}>{t('common.retry')}</Button>
+            <Button variant="ghost" className="text-muted-foreground" onClick={() => void supabase.auth.signOut()}>
+              {t('fam.signOut')}
             </Button>
           </>
         )}
