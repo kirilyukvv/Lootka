@@ -21,9 +21,9 @@ export function MemberForm({ self, big, color, submitLabel, onSubmit }: { self?:
   const valid = name.trim() && (!year || (y >= 1920 && y <= new Date().getFullYear()))
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cx('flex flex-col gap-4', big && 'flex-1')}>
       <div
-        className="flex items-center justify-between"
+        className={cx('flex items-center justify-between', big && 'flex-1')}
         onTouchStart={(e) => (swipe.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           const dx = e.changedTouches[0].clientX - (swipe.current ?? 0)
