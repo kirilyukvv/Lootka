@@ -41,7 +41,7 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
     <div className="flex flex-col gap-4">
       <MonthSwitch month={month} setMonth={setMonth} />
 
-      <div className="flex flex-wrap items-end justify-center gap-x-2 gap-y-2 rounded-2xl bg-map-paper px-4 pt-3 pb-3">
+      <div className="flex flex-wrap items-end justify-center gap-x-2 gap-y-2 px-4 pt-2">
         {data.members.map((m) => (
           <div key={m.id} className="flex flex-col items-center gap-1">
             <Hero character={m.character} color={m.color} moment={m.id === me.id ? mood : 'idle'} />
