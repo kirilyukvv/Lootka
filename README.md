@@ -19,7 +19,7 @@ To work against a local database instead: `npx supabase start`, then put the loc
 - `src/lib/import` – one parser per bank (Kaspi Gold, Halyk). PDFs are read on the device; only rows are saved. Rows must add up to the statement's own totals or nothing is saved.
 - `src/lib/logic.ts` – money map, life events, quest checks
 - `src/lib/i18n.ts` – every string in English and Russian
-- `src/components/Hero.tsx` – placeholder character; the one place to plug in the Lottie files
+- `src/components/Hero.tsx` – plays the hero animations in `public/heroes/<character>/<character>-<moment>.json`, tinted with the member's colour
 - `supabase/migrations` – schema and row-level security; every table is visible only to its family
 
 ## Deploy

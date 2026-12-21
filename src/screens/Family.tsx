@@ -39,7 +39,7 @@ export function Family() {
         {data.members.map((m) => (
           <div key={m.id} className="flex items-center gap-3">
             <div className="flex w-12 justify-center">
-              <Hero character={m.character} color={m.color} size={48} />
+              <Hero character={m.character} color={m.color} size={64} />
             </div>
             <div className="flex-1">
               <p className="font-medium">{m.name}</p>

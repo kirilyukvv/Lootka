@@ -21,13 +21,14 @@ function Row({ label, value, hint, strong }: { label: string; value: string; hin
 }
 
 export function Home({ month, setMonth, go }: { month: string; setMonth: (m: string) => void; go: Go }) {
-  const { data } = useFamily()
+  const { data, me } = useFamily()
   const cur = data.family.currency
   const map = moneyMap(data.txs, month, cur)
   const unsorted = data.txs.filter(isUnsorted).length
   const events = lifeEvents(data.members).slice(0, 3)
   const quest = quests(data.txs, data.members, data.quests).find((q) => !q.done)
 
+  const mood = !data.txs.length ? 'wave' : unsorted ? 'think' : map.free >= 0 ? 'proud' : 'sad'
   const speech = !data.txs.length
     ? t('home.empty')
     : unsorted
@@ -40,10 +41,10 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
     <div className="flex flex-col gap-4">
       <MonthSwitch month={month} setMonth={setMonth} />
 
-      <div className="flex flex-wrap items-end justify-center gap-x-3 gap-y-2 rounded-2xl bg-map-paper px-4 pt-6 pb-3">
+      <div className="flex flex-wrap items-end justify-center gap-x-2 gap-y-2 rounded-2xl bg-map-paper px-4 pt-3 pb-3">
         {data.members.map((m) => (
           <div key={m.id} className="flex flex-col items-center gap-1">
-            <Hero character={m.character} color={m.color} />
+            <Hero character={m.character} color={m.color} moment={m.id === me.id ? mood : 'idle'} />
             <span className="max-w-20 truncate text-xs font-medium">{m.name}</span>
           </div>
         ))}
