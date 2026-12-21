@@ -7,7 +7,7 @@ export type Moment =
   | 'join-left' | 'join-right'
 
 /** These play once and end in the neutral pose; the hero then goes back to idle. */
-const ONCE: Moment[] = ['cheer', 'surprise', 'join-left', 'join-right']
+const ONCE: Moment[] = ['wave', 'cheer', 'surprise', 'join-left', 'join-right']
 
 const files = new Map<string, Promise<unknown>>()
 function load(character: Character, moment: Moment): Promise<unknown> {
@@ -54,6 +54,7 @@ export function Hero({ character, moment = 'idle', size = 96 }: { character: Cha
   useEffect(() => {
     const el = box.current!
     let anim: AnimationItem | undefined
+    let stage: HTMLDivElement | undefined
     let cancelled = false
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -64,12 +65,17 @@ export function Hero({ character, moment = 'idle', size = 96 }: { character: Cha
           const data = structuredClone(file)
           paint(data, WHITE, INK)
           const once = ONCE.includes(m)
-          const next = lottie.loadAnimation({ container: el, renderer: 'svg', loop: !once && !still, autoplay: !still, animationData: data })
+          // Each animation gets its own layer: destroying a Lottie empties its container, which would wipe the next one too.
+          const layer = el.appendChild(document.createElement('div'))
+          layer.className = 'absolute inset-0'
+          const next = lottie.loadAnimation({ container: layer, renderer: 'svg', loop: !once && !still, autoplay: !still, animationData: data })
           // Under Reduce Motion show the resting pose: the last frame of a one-shot, the first of a loop.
           if (still) next.goToAndStop(once ? next.totalFrames - 1 : 0, true)
           else if (once) next.addEventListener('complete', () => play('idle'))
           anim?.destroy()
+          stage?.remove()
           anim = next
+          stage = layer
         })
         .catch(() => {})
     }
@@ -77,6 +83,7 @@ export function Hero({ character, moment = 'idle', size = 96 }: { character: Cha
     return () => {
       cancelled = true
       anim?.destroy()
+      stage?.remove()
     }
   }, [character, moment])
 
