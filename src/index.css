@@ -1,0 +1,112 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/montserrat/wght.css';
+
+/* Tokens copied from the Lootka design system (Banyan base plus the Lootka layer). */
+:root {
+  color-scheme: light dark;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.153 0.006 107.1);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.527 0.154 150.069);
+  --primary-foreground: oklch(0.982 0.018 155.826);
+  --muted: oklch(0.966 0.005 106.5);
+  --muted-foreground: oklch(0.5 0.031 107.3);
+  --destructive: oklch(0.505 0.213 27.518);
+  --border: oklch(0.93 0.007 106.5);
+  --input: oklch(0.93 0.007 106.5);
+  --ring: oklch(0.65 0.027 107.1);
+  --loot: oklch(0.84 0.15 85);
+  --loot-foreground: oklch(0.3 0.06 70);
+  --loot-strong: oklch(0.5 0.11 70);
+  --loot-tint: oklch(0.96 0.04 90);
+  --warning: oklch(0.55 0.15 50);
+  --member-sky: oklch(0.89 0.06 235);
+  --member-coral: oklch(0.88 0.07 35);
+  --member-mint: oklch(0.9 0.07 165);
+  --member-lilac: oklch(0.88 0.06 300);
+  --member-sand: oklch(0.9 0.04 75);
+  --map-paper: oklch(0.975 0.012 90);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.153 0.006 107.1);
+    --foreground: oklch(0.988 0.003 106.5);
+    --card: oklch(0.228 0.013 107.4);
+    --primary: oklch(0.723 0.219 149.579);
+    --primary-foreground: oklch(0.266 0.065 152.934);
+    --muted: oklch(0.286 0.016 107.4);
+    --muted-foreground: oklch(0.737 0.021 106.9);
+    --destructive: oklch(0.75 0.16 21);
+    --border: #ffffff1a;
+    --input: #ffffff26;
+    --ring: oklch(0.58 0.031 107.3);
+    --loot: oklch(0.82 0.14 85);
+    --loot-foreground: oklch(0.27 0.06 70);
+    --loot-strong: oklch(0.84 0.14 85);
+    --loot-tint: oklch(0.3 0.05 80);
+    --warning: oklch(0.78 0.13 60);
+    --member-sky: oklch(0.42 0.07 235);
+    --member-coral: oklch(0.42 0.08 35);
+    --member-mint: oklch(0.42 0.07 165);
+    --member-lilac: oklch(0.42 0.07 300);
+    --member-sand: oklch(0.42 0.04 75);
+    --map-paper: oklch(0.2 0.01 90);
+  }
+}
+
+@theme inline {
+  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-loot: var(--loot);
+  --color-loot-foreground: var(--loot-foreground);
+  --color-loot-strong: var(--loot-strong);
+  --color-loot-tint: var(--loot-tint);
+  --color-warning: var(--warning);
+  --color-map-paper: var(--map-paper);
+  --radius-sm: 0.45rem;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.05rem;
+  --radius-2xl: 1.35rem;
+  --radius-4xl: 1.95rem;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  @apply bg-background font-sans text-sm text-foreground antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent);
+  outline-offset: 1px;
+}
+input,
+select {
+  font-size: 16px; /* stops iOS from zooming in on focus */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hop-in {
+    animation: hop-in 0.35s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+  }
+}
+@keyframes hop-in {
+  from {
+    transform: translateY(12px) scale(0.8);
+    opacity: 0;
+  }
+}

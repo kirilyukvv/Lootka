@@ -1,0 +1,42 @@
+import { expect, test } from 'vitest'
+import { lifeEvents, moneyMap, quests } from './logic'
+import type { Member, Tx } from './types'
+
+const tx = (amount: number, category: string | null, extra: Partial<Tx> = {}) =>
+  ({ id: String(Math.random()), date: '2026-12-05', amount, currency: 'KZT', category, kind: 'regular', ...extra }) as Tx
+
+test('money map: internal transfers are neither income nor spending', () => {
+  const m = moneyMap(
+    [
+      tx(500000, 'salary'),
+      tx(-100000, 'housing'),
+      tx(-30000, 'loan_payment'),
+      tx(-20000, 'cafes'),
+      tx(5000, 'cafes'), // refund
+      tx(-70000, null, { kind: 'internal' }),
+      tx(70000, null, { kind: 'internal' }),
+      tx(-1000, null),
+      tx(-10, 'travel', { currency: 'USD' }),
+      tx(-999, 'cafes', { date: '2026-11-30' }),
+    ],
+    '2026-12',
+    'KZT',
+  )
+  expect(m).toMatchObject({ income: 500000, mandatory: 100000, debt: 30000, flexible: 15000, free: 370000, internal: 70000, unsorted: 1, otherCurrency: 1 })
+})
+
+const member = (name: string, role: Member['role'], birth_year: number, user_id: string | null = null) => ({ name, role, birth_year, user_id }) as Member
+
+test('life events come from ages, nearest first', () => {
+  const e = lifeEvents([member('Dad', 'self', 1986), member('Kid', 'child', 2022)], 2026)
+  expect(e.map((x) => [x.key, x.name, x.years])).toEqual([
+    ['time.school', 'Kid', 2],
+    ['time.university', 'Kid', 13],
+    ['time.pension', 'Dad', 23],
+  ])
+})
+
+test('quests are checked against data', () => {
+  const q = quests([tx(-1, 'cafes'), tx(-1, null)], [member('A', 'self', 1990, 'u1'), member('B', 'partner', 1990, 'u2')], ['free'])
+  expect(q.map((x) => x.done)).toEqual([false, false, true, true])
+})
