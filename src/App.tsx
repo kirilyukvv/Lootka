@@ -9,6 +9,7 @@ import { Home } from './screens/Home'
 import { Money } from './screens/Money'
 import { Onboarding } from './screens/Onboarding'
 import { Quests } from './screens/Quests'
+import { supabase } from './lib/supabase'
 import { useStore } from './store'
 
 export type Tab = 'home' | 'money' | 'quests' | 'family'
@@ -33,9 +34,11 @@ export function App() {
         <p className="text-2xl font-semibold tracking-tight">Lootka</p>
         {error && (
           <>
-            <p className="text-center text-muted-foreground">{t('err.generic')}</p>
-            <Button variant="outline" onClick={() => void reload()}>
-              OK
+            <p className="text-center text-muted-foreground">{t('err.load')}</p>
+            <p className="text-center text-xs break-all text-muted-foreground">{error}</p>
+            <Button onClick={() => void reload()}>{t('common.retry')}</Button>
+            <Button variant="ghost" className="text-muted-foreground" onClick={() => void supabase.auth.signOut()}>
+              {t('fam.signOut')}
             </Button>
           </>
         )}

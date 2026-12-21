@@ -13,6 +13,8 @@ const S = {
   'auth.toSignIn': ['Have an account? Sign in', 'Уже есть аккаунт? Войти'],
   'auth.confirm': ['Check your email and open the link, then sign in here.', 'Откройте ссылку из письма, затем войдите здесь.'],
   'auth.passwordHint': ['At least 8 characters', 'Не меньше 8 символов'],
+  'err.load': ['Could not load your data. Check your connection and try again.', 'Не удалось загрузить данные. Проверьте связь и попробуйте ещё раз.'],
+  'common.retry': ['Try again', 'Повторить'],
   'err.generic': ['Could not save. Check your connection and try again.', 'Не удалось сохранить. Проверьте связь и попробуйте ещё раз.'],
   'err.login': ['Email or password is wrong.', 'Неверная почта или пароль.'],
   'err.invite': ['This code did not work. Ask for a new one.', 'Код не подошёл. Попросите новый.'],

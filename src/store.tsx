@@ -10,7 +10,8 @@ interface Store {
   data: Data | null | undefined
   me: Member | null
   reload: () => Promise<void>
-  error: boolean
+  /** Why the first load failed, or empty. */
+  error: string
 }
 
 const Ctx = createContext<Store>(null!)
@@ -24,7 +25,7 @@ export const useFamily = () => {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [data, setData] = useState<Data | null | undefined>(undefined)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const userId = session?.user.id
 
   useEffect(() => {
@@ -35,11 +36,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     if (!userId) return
-    try {
-      setData(await loadData(userId))
-      setError(false)
-    } catch {
-      setError(true)
+    // A phone waking up or a flaky network often fails the first request, so try twice before showing an error.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        setData(await loadData(userId))
+        setError('')
+        return
+      } catch (e) {
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 800))
+          continue
+        }
+        setError(e instanceof Error ? e.message : String(e))
+        return
+      }
     }
   }, [userId])
 
