@@ -41,6 +41,7 @@ export function Onboarding() {
   const others = members.map((m, i): [NewMember, number] => [m, i]).slice(1)
   const right = others.filter(([, i]) => i % 2 === 1)
   const left = others.filter(([, i]) => i % 2 === 0).reverse()
+  // The first member stands in front; each pair further out stands one row behind.
   // Heroes keep their size however many there are. Each takes four fifths of its head's width, so neighbours overlap a little.
   const size = STAGE
   const row = useRef<HTMLDivElement>(null)
@@ -49,7 +50,7 @@ export function Onboarding() {
     if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
   }, [members.length, step])
   const hero = ([m, i]: [NewMember, number]) => (
-    <div key={i} className="relative flex shrink-0 flex-col items-center" style={{ width: headWidth(m.character, size) * 0.8 }}>
+    <div key={i} className="relative flex shrink-0 flex-col items-center" style={{ width: headWidth(m.character, size) * 0.8, zIndex: 100 - Math.ceil(i / 2) }}>
       <Hero character={m.character} size={size} moment={i === 0 ? 'idle' : i % 2 ? 'join-right' : 'join-left'} />
       <span className="absolute top-full mt-1 max-w-full truncate text-xs font-medium">{m.name}</span>
       {i > 0 && (
