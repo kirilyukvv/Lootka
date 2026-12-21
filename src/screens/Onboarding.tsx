@@ -58,7 +58,7 @@ export function Onboarding() {
           type="button"
           aria-label={`${t('common.remove')}: ${m.name}`}
           onClick={() => setMembers(members.filter((_, j) => j !== i))}
-          className="absolute top-0 left-1/2 z-10 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card"
+          className="absolute top-full left-1/2 mt-7 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card"
         >
           <X size={14} />
         </button>
@@ -123,7 +123,7 @@ export function Onboarding() {
       {step === 'family' && (
         <>
           {/* The row scrolls sideways once the family is wider than the screen; the first member stays in the middle. */}
-          <div ref={row} className="-mx-4 overflow-x-auto overflow-y-hidden pb-6 [scrollbar-width:none]">
+          <div ref={row} className="-mx-4 overflow-x-auto overflow-y-hidden pb-16 [scrollbar-width:none]">
             <div className="grid w-max min-w-full grid-cols-[1fr_auto_1fr] items-end px-12" style={{ height: STAGE }}>
               <div className="flex items-end justify-end">{left.map(hero)}</div>
               {hero([members[0], 0])}
