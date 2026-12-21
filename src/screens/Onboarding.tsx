@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, Plus, X } from 'lucide-react'
-import { Hero, Speech } from '../components/Hero'
+import { Hero, Speech, OVERLAP, rowSize } from '../components/Hero'
 import { MemberForm } from '../components/MemberForm'
 import { Button, Chip, ErrorText, Field, Input, Sheet, cx } from '../components/ui'
 import { createFamily, joinFamily } from '../lib/api'
@@ -45,6 +45,7 @@ export function Onboarding() {
     }
   }
 
+  const size = rowSize(members.length, 300)
   const back = { join: 'start', you: 'start', family: 'you', life: 'family', concern: 'life' } as const
   const title = step === 'start' || step === 'join' ? 'Lootka' : t(`ob.${step}.title`)
 
@@ -106,11 +107,11 @@ export function Onboarding() {
       {step === 'family' && (
         <>
           <p className="text-muted-foreground">{t('ob.family.sub')}</p>
-          <div className="flex flex-1 items-center justify-center -space-x-5">
+          <div className="flex flex-1 items-center justify-center">
             {lineup(members).map(([m, i]) => (
-              <div key={i} className="relative flex w-[77px] flex-col items-center gap-1">
-                <Hero character={m.character} size={128} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
-                <span className="max-w-14 truncate text-xs font-medium">{m.name}</span>
+              <div key={i} className="relative flex flex-col items-center gap-1" style={{ width: size * 0.6, marginInline: (-size * OVERLAP) / 2 }}>
+                <Hero character={m.character} size={size} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
+                <span className="max-w-full truncate text-xs font-medium">{m.name}</span>
                 {i > 0 && (
                   <button
                     type="button"

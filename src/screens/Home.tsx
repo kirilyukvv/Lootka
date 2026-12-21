@@ -1,6 +1,6 @@
 import { ChevronRight, FileUp } from 'lucide-react'
 import type { Go } from '../App'
-import { Hero, Speech } from '../components/Hero'
+import { Hero, Speech, OVERLAP, rowSize } from '../components/Hero'
 import { MonthSwitch } from '../components/MonthSwitch'
 import { Button, Card, GroupLabel } from '../components/ui'
 import { t, type Key } from '../lib/i18n'
@@ -37,15 +37,16 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
         ? t('home.free', { amount: money(map.free, cur) })
         : t('home.over', { amount: money(-map.free, cur) })
 
+  const size = rowSize(data.members.length, 160)
   return (
     <div className="flex flex-col gap-4">
       <MonthSwitch month={month} setMonth={setMonth} />
 
-      <div className="flex items-end justify-center -space-x-3 px-4 pt-2">
+      <div className="flex items-end justify-center pt-2">
         {data.members.map((m) => (
-          <div key={m.id} className="flex w-[58px] flex-col items-center gap-1">
-            <Hero character={m.character} moment={m.id === me.id ? mood : 'idle'} />
-            <span className="max-w-11 truncate text-xs font-medium">{m.name}</span>
+          <div key={m.id} className="flex flex-col items-center gap-1" style={{ width: size * 0.6, marginInline: (-size * OVERLAP) / 2 }}>
+            <Hero character={m.character} size={size} moment={m.id === me.id ? mood : 'idle'} />
+            <span className="max-w-full truncate text-xs font-medium">{m.name}</span>
           </div>
         ))}
       </div>

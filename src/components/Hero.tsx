@@ -94,6 +94,10 @@ export function Hero({ character, moment = 'idle', size = 96 }: { character: Cha
   )
 }
 
+/** The hero size at which `count` heroes, each overlapping its neighbour by `OVERLAP` of the size, fill a 360px phone. */
+export const OVERLAP = 0.15
+export const rowSize = (count: number, max: number) => Math.min(max, Math.floor(328 / (0.6 * count - OVERLAP * (count - 1))))
+
 /** What the hero says: one short sentence. */
 export function Speech({ children }: { children: string }) {
   return <p className="rounded-2xl border border-border bg-card px-4 py-3 text-[0.9375rem] leading-[1.375rem] font-medium">{children}</p>
