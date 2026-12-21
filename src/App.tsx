@@ -14,7 +14,7 @@ import { useStore } from './store'
 
 export type Tab = 'home' | 'money' | 'quests' | 'family'
 /** What a screen can ask the shell to open. */
-export type Go = (tab: Tab, action?: 'import' | 'sort') => void
+export type Go = (tab: Tab, action?: 'import') => void
 
 const TABS: { id: Tab; icon: typeof House; label: Key }[] = [
   { id: 'home', icon: House, label: 'nav.home' },
@@ -51,7 +51,7 @@ export function App() {
 
 function Shell() {
   const [tab, setTab] = useState<Tab>('home')
-  const [action, setAction] = useState<'import' | 'sort' | undefined>()
+  const [action, setAction] = useState<'import' | undefined>()
   const [month, setMonth] = useState(todayISO().slice(0, 7))
   const go: Go = (next, act) => {
     setTab(next)

@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import { FileUp, Plus } from 'lucide-react'
-import { Hero } from '../components/Hero'
 import { MonthSwitch } from '../components/MonthSwitch'
 import { Button, Chip, ErrorText, Field, GroupLabel, Input, Select, Sheet, cx } from '../components/ui'
 import { addManualTx, removeTx, sortTx, type Data } from '../lib/api'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../lib/categories'
 import { dayName, t, type Key } from '../lib/i18n'
-import { isUnsorted } from '../lib/logic'
 import { money, todayISO } from '../lib/money'
 import type { Tx } from '../lib/types'
 import { useFamily } from '../store'
@@ -26,7 +24,7 @@ function TxRow({ tx, data, onClick }: { tx: Tx; data: Data; onClick: () => void 
       <span aria-hidden className="size-2.5 shrink-0 rounded-full border border-foreground/30" style={{ background: member ? `var(--member-${member.color})` : undefined }} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{tx.description || label(tx)}</span>
-        <span className={cx('block truncate text-xs', isUnsorted(tx) ? 'text-warning' : 'text-muted-foreground')}>
+        <span className={cx('block truncate text-xs', 'text-muted-foreground')}>
           {label(tx)}
           {member && ` · ${member.name}`}
         </span>
@@ -63,57 +61,6 @@ function TxHead({ tx }: { tx: Tx }) {
       <p className="font-medium">{tx.description}</p>
       <p className="text-xs text-muted-foreground">{dayName(tx.date)}</p>
     </div>
-  )
-}
-
-/** "Sort your loot": one unsorted entry at a time. */
-function SortSheet({ onClose }: { onClose: () => void }) {
-  const { data, me, reload } = useFamily()
-  const [skipped, setSkipped] = useState<string[]>([])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const left = data.txs.filter((x) => isUnsorted(x) && !skipped.includes(x.id))
-  const tx = left[0]
-
-  return (
-    <Sheet title={t('sort.title')} onClose={onClose}>
-      {tx ? (
-        <>
-          <p className="text-xs text-muted-foreground tabular-nums">{t('sort.left', { n: left.length })}</p>
-          <TxHead tx={tx} />
-          <p className="font-medium">{t(tx.amount > 0 ? 'sort.q.in' : 'sort.q.out')}</p>
-          <Choices
-            tx={tx}
-            busy={busy}
-            onPick={async (c) => {
-              setBusy(true)
-              setError('')
-              try {
-                await sortTx(data, tx, c)
-                await reload()
-              } catch {
-                setError(t('err.generic'))
-              }
-              setBusy(false)
-            }}
-          />
-          <ErrorText>{error}</ErrorText>
-          <Button variant="ghost" onClick={() => setSkipped([...skipped, tx.id])}>
-            {t('sort.skip')}
-          </Button>
-        </>
-      ) : (
-        <>
-          <div className="flex items-end gap-3">
-            <Hero character={me.character} moment="cheer" />
-            <p className="flex-1 pb-4 text-[0.9375rem] font-medium">{t('sort.done')}</p>
-          </div>
-          <Button full onClick={onClose}>
-            {t('common.done')}
-          </Button>
-        </>
-      )}
-    </Sheet>
   )
 }
 
@@ -241,15 +188,14 @@ function AddSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-export function Money({ month, setMonth, action, clearAction }: { month: string; setMonth: (m: string) => void; action?: 'import' | 'sort'; clearAction: () => void }) {
+export function Money({ month, setMonth, action, clearAction }: { month: string; setMonth: (m: string) => void; action?: 'import'; clearAction: () => void }) {
   const { data } = useFamily()
-  const [sheet, setSheet] = useState<'import' | 'sort' | 'add' | null>(action ?? null)
+  const [sheet, setSheet] = useState<'import' | 'add' | null>(action ?? null)
   const [editing, setEditing] = useState<Tx | null>(null)
   useEffect(() => {
     if (action) clearAction()
   }, [action, clearAction])
 
-  const unsorted = data.txs.filter(isUnsorted).length
   const rows = data.txs.filter((x) => x.date.startsWith(month))
   const days = [...new Set(rows.map((x) => x.date))]
 
@@ -266,11 +212,6 @@ export function Money({ month, setMonth, action, clearAction }: { month: string;
           {t('money.add')}
         </Button>
       </div>
-      {unsorted > 0 && (
-        <Button full onClick={() => setSheet('sort')}>
-          {t('money.sort')} · {unsorted}
-        </Button>
-      )}
 
       {!rows.length && <p className="py-8 text-center text-muted-foreground">{t('money.empty')}</p>}
       {days.map((day) => (
@@ -285,7 +226,6 @@ export function Money({ month, setMonth, action, clearAction }: { month: string;
       ))}
 
       {sheet === 'import' && <ImportSheet onClose={() => setSheet(null)} onDone={(m) => m && setMonth(m)} />}
-      {sheet === 'sort' && <SortSheet onClose={() => setSheet(null)} />}
       {sheet === 'add' && <AddSheet onClose={() => setSheet(null)} />}
       {editing && <EditSheet tx={editing} onClose={() => setEditing(null)} />}
     </div>

@@ -19,6 +19,8 @@ const TOTALS: Record<string, OpType> = {
   Разное: 'other',
 }
 
+const OWN = /^(С карты|Со счета) другого банка$/
+
 const iso = (d: string) => `20${d.slice(6, 8)}-${d.slice(3, 5)}-${d.slice(0, 2)}`
 
 export function isKaspi(items: TextItem[]): boolean {
@@ -30,6 +32,8 @@ export function parseKaspi(items: TextItem[]): ParsedAccount {
   const all = items.map((i) => i.str).join('\n')
   const period = all.match(/за период с (\d\d\.\d\d\.\d\d) по (\d\d\.\d\d\.\d\d)/)
   const card = all.match(/\*(\d{4})/)
+  // A reissued card keeps its account, so the account number tells accounts apart when the statement has one.
+  const account = all.match(/Номер счета:?\s*(KZ\w+)/)
   if (!period || !card) throw new StatementError('unknown_format', 'kaspi header')
 
   const totals = new Map<OpType, number>()
@@ -46,12 +50,14 @@ export function parseKaspi(items: TextItem[]): ParsedAccount {
       const op = line.find((i) => i.x >= 235 && i.x < 305)
       const opType = op && OPS[op.str.trim()]
       if (!amount || !opType) throw new StatementError('unknown_format', 'kaspi row')
+      const description = line.filter((i) => i.x >= 305).map((i) => i.str.trim()).join(' ')
       rows.push({
         date: iso(first),
         amount: parseAmount(amount.str),
-        description: line.filter((i) => i.x >= 305).map((i) => i.str.trim()).join(' '),
+        description,
         opType,
-        kind: 'regular',
+        // Money moved in from the same person's other bank is not income.
+        kind: OWN.test(description) ? 'internal' : 'regular',
       })
     } else if (rows.length && line.length === 1) {
       // "(- 17,77 USD)" under the amount: what the merchant charged.
@@ -77,7 +83,7 @@ export function parseKaspi(items: TextItem[]): ParsedAccount {
   return {
     bank: 'kaspi',
     currency: 'KZT',
-    last4: card[1],
+    last4: account ? account[1].slice(-4) : card[1],
     periodStart: iso(period[1]),
     periodEnd: iso(period[2]),
     closingBalance: closing,

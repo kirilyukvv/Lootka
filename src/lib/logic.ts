@@ -14,8 +14,6 @@ export interface MoneyMap {
   count: number
 }
 
-export const isUnsorted = (t: Tx) => t.kind === 'regular' && !t.category
-
 /** One month in the family's currency. Internal transfers are neither income nor spending. */
 export function moneyMap(txs: Tx[], month: string, currency: string): MoneyMap {
   const m: MoneyMap = { income: 0, mandatory: 0, flexible: 0, debt: 0, savings: 0, free: 0, internal: 0, unsorted: 0, otherCurrency: 0, count: 0 }
@@ -59,18 +57,15 @@ export function lifeEvents(members: Member[], year = new Date().getFullYear()): 
 }
 
 export interface QuestState {
-  key: 'scout' | 'sort' | 'free' | 'council'
+  key: 'scout' | 'free' | 'council'
   done: boolean
   progress?: [number, number]
 }
 
 /** Week-one quests. Each is checked against real data, except "free", which the family confirms. */
 export function quests(txs: Tx[], members: Member[], confirmed: string[]): QuestState[] {
-  const sorted = txs.filter((t) => t.kind === 'regular' && t.category).length
-  const unsorted = txs.filter(isUnsorted).length
   return [
-    { key: 'scout', done: sorted >= 10, progress: [Math.min(sorted, 10), 10] },
-    { key: 'sort', done: txs.length > 0 && unsorted === 0, progress: txs.length ? [txs.length - unsorted, txs.length] : undefined },
+    { key: 'scout', done: txs.length > 0 },
     { key: 'free', done: confirmed.includes('free') },
     { key: 'council', done: members.filter((m) => m.user_id).length >= 2 },
   ]

@@ -17,8 +17,7 @@ export function Quests({ go }: { go: Go }) {
   const free = moneyMap(data.txs, latest, data.family.currency).free
 
   const actions: Record<string, () => void> = {
-    scout: () => go('money', data.txs.length ? 'sort' : 'import'),
-    sort: () => go('money', data.txs.length ? 'sort' : 'import'),
+    scout: () => go('money', 'import'),
     council: () => go('family'),
   }
 
