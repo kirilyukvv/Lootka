@@ -16,7 +16,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg}'],
         maximumFileSizeToCacheInBytes: 4_000_000,
         // Hero animations are cached as they are first shown, so they also play offline.
-        runtimeCaching: [{ urlPattern: /\/heroes\/.*\.json$/, handler: 'CacheFirst', options: { cacheName: 'heroes' } }],
+        // They keep their file names between versions, so the cached copy is refreshed in the background.
+        runtimeCaching: [{ urlPattern: /\/heroes\/.*\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'heroes-v6' } }],
       },
       manifest: {
         name: 'Lootka',
