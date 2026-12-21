@@ -149,6 +149,12 @@ const S = {
   'fam.you': ['You', 'Вы'],
   'fam.language': ['Language', 'Язык'],
   'fam.signOut': ['Sign out', 'Выйти'],
+  'fam.reset': ['Start over', 'Начать заново'],
+  'fam.reset.text': [
+    'This deletes the family, its accounts and every transaction, for everyone in it. It cannot be undone.',
+    'Это удалит семью, счета и все операции у всех участников. Отменить нельзя.',
+  ],
+  'fam.reset.confirm': ['Delete everything', 'Удалить всё'],
   'fam.cash': ['Cash', 'Наличные'],
   'cat.salary': ['Salary', 'Зарплата'],
   'cat.other_income': ['Other income', 'Другой доход'],

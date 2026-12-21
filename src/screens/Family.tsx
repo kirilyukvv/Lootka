@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { Hero } from '../components/Hero'
 import { MemberForm } from '../components/MemberForm'
 import { Button, Card, ErrorText, GroupLabel, Sheet } from '../components/ui'
-import { addMember, createInvite } from '../lib/api'
+import { addMember, createInvite, resetFamily } from '../lib/api'
 import { setLang, t, useLang } from '../lib/i18n'
 import { money } from '../lib/money'
 import { supabase } from '../lib/supabase'
@@ -17,6 +17,7 @@ export function Family() {
   const { data, me, reload } = useFamily()
   const [adding, setAdding] = useState(false)
   const [invite, setInvite] = useState<{ name: string; code: string } | null>(null)
+  const [resetting, setResetting] = useState(false)
   const [error, setError] = useState('')
 
   async function run(work: () => Promise<void>) {
@@ -90,6 +91,9 @@ export function Family() {
           {t('fam.signOut')}
         </Button>
       </div>
+      <Button variant="ghost" className="text-destructive" onClick={() => setResetting(true)}>
+        {t('fam.reset')}
+      </Button>
 
       {adding && (
         <Sheet title={t('ob.family.add')} onClose={() => setAdding(false)}>
@@ -101,6 +105,24 @@ export function Family() {
               void run(() => addMember(data.family.id, m))
             }}
           />
+        </Sheet>
+      )}
+      {resetting && (
+        <Sheet title={t('fam.reset')} onClose={() => setResetting(false)}>
+          <p className="text-muted-foreground">{t('fam.reset.text')}</p>
+          <Button
+            full
+            variant="destructive"
+            onClick={() => {
+              setResetting(false)
+              void run(resetFamily)
+            }}
+          >
+            {t('fam.reset.confirm')}
+          </Button>
+          <Button full variant="ghost" onClick={() => setResetting(false)}>
+            {t('common.cancel')}
+          </Button>
         </Sheet>
       )}
       {invite && (
