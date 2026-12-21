@@ -99,7 +99,7 @@ export function Family() {
         <Sheet title={t('ob.family.add')} onClose={() => setAdding(false)}>
           <MemberForm
             color={COLORS.find((c) => !data.members.some((m) => m.color === c)) ?? 'sand'}
-            submitLabel={t('common.add')}
+            primary
             onSubmit={(m) => {
               setAdding(false)
               void run(() => addMember(data.family.id, m))

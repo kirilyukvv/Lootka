@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ArrowLeft, Plus, X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { Hero, Speech, OVERLAP, rowSize } from '../components/Hero'
-import { MemberForm } from '../components/MemberForm'
-import { Button, Chip, ErrorText, Field, Input, Sheet, cx } from '../components/ui'
+import { MemberForm, STAGE, SelfForm } from '../components/MemberForm'
+import { Button, Chip, ErrorText, Field, Input, cx } from '../components/ui'
 import { createFamily, joinFamily } from '../lib/api'
 import { t, useLang, type Key } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
@@ -14,21 +14,13 @@ const LIFESTYLE = ['no_debt', 'travel', 'home', 'education', 'pension', 'parents
 const CONCERNS = ['disappears', 'debt', 'cant_save', 'big_expense'] as const
 
 /** "Build your family": everyone added shows up as a hero, standing together. */
-/** The first member stands in the centre; the others take turns joining on the right and the left. */
-function lineup<T>(members: T[]): [T, number][] {
-  const all = members.map((m, i): [T, number] => [m, i])
-  return [...all.filter(([, i]) => i > 0 && i % 2 === 0).reverse(), ...all.filter(([, i]) => i === 0 || i % 2 === 1)]
-}
-
 export function Onboarding() {
   useLang()
   const { reload } = useStore()
   const [step, setStep] = useState<'start' | 'join' | 'you' | 'family' | 'life' | 'concern'>('start')
   const [members, setMembers] = useState<NewMember[]>([])
-  const [familyName, setFamilyName] = useState('')
   const [lifestyle, setLifestyle] = useState<string[]>([])
   const [concern, setConcern] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -45,7 +37,27 @@ export function Onboarding() {
     }
   }
 
-  const size = rowSize(members.length, 300)
+  // The first member stands in the centre and never moves; the others take turns joining on the right and the left.
+  const others = members.map((m, i): [NewMember, number] => [m, i]).slice(1)
+  const right = others.filter(([, i]) => i % 2 === 1)
+  const left = others.filter(([, i]) => i % 2 === 0).reverse()
+  const size = rowSize(2 * right.length + 1, STAGE)
+  const hero = ([m, i]: [NewMember, number]) => (
+    <div key={i} className="relative flex shrink-0 flex-col items-center" style={{ width: size * 0.6, marginInline: (-size * OVERLAP) / 2 }}>
+      <Hero character={m.character} size={size} moment={i === 0 ? 'idle' : i % 2 ? 'join-right' : 'join-left'} />
+      <span className="absolute top-full mt-1 max-w-full truncate text-xs font-medium">{m.name}</span>
+      {i > 0 && (
+        <button
+          type="button"
+          aria-label={`${t('common.remove')}: ${m.name}`}
+          onClick={() => setMembers(members.filter((_, j) => j !== i))}
+          className="absolute -top-8 left-1/2 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card"
+        >
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  )
   const back = { join: 'start', you: 'start', family: 'you', life: 'family', concern: 'life' } as const
   const title = step === 'start' || step === 'join' ? 'Lootka' : t(`ob.${step}.title`)
 
@@ -90,14 +102,11 @@ export function Onboarding() {
 
       {step === 'you' && (
         <>
-          <MemberForm
-            self
-            big
+          <SelfForm
             color="sky"
             submitLabel={t('common.next')}
             onSubmit={(m) => {
               setMembers([m, ...members.slice(1)])
-              setFamilyName((n) => n || m.name)
               setStep('family')
             }}
           />
@@ -106,49 +115,16 @@ export function Onboarding() {
 
       {step === 'family' && (
         <>
-          <p className="text-muted-foreground">{t('ob.family.sub')}</p>
-          <div className="flex flex-1 items-center justify-center">
-            {lineup(members).map(([m, i]) => (
-              <div key={i} className="relative flex flex-col items-center gap-1" style={{ width: size * 0.6, marginInline: (-size * OVERLAP) / 2 }}>
-                <Hero character={m.character} size={size} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
-                <span className="max-w-full truncate text-xs font-medium">{m.name}</span>
-                {i > 0 && (
-                  <button
-                    type="button"
-                    aria-label={`${t('common.remove')}: ${m.name}`}
-                    onClick={() => setMembers(members.filter((_, j) => j !== i))}
-                    className="absolute -top-4 left-1/2 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-            ))}
+          <div className="flex items-end justify-center" style={{ height: STAGE }}>
+            <div className="flex flex-1 basis-0 items-end justify-end">{left.map(hero)}</div>
+            {hero([members[0], 0])}
+            <div className="flex flex-1 basis-0 items-end justify-start">{right.map(hero)}</div>
           </div>
-          {members.length < 5 && (
-            <Button variant="outline" full onClick={() => setAdding(true)}>
-              <Plus size={18} />
-              {t('ob.family.add')}
-            </Button>
-          )}
-          <Field label={t('ob.family.name')}>
-            <Input value={familyName} onChange={(e) => setFamilyName(e.target.value)} />
-          </Field>
-          <Button full disabled={!familyName.trim()} onClick={() => setStep('life')}>
+          <div className="flex-1" />
+          {members.length < 5 && <MemberForm color={COLORS.find((c) => !members.some((m) => m.color === c)) ?? 'sand'} onSubmit={(m) => setMembers([...members, m])} />}
+          <Button full onClick={() => setStep('life')}>
             {t('common.next')}
           </Button>
-          {adding && (
-            <Sheet title={t('ob.family.add')} onClose={() => setAdding(false)}>
-              <MemberForm
-                color={COLORS.find((c) => !members.some((m) => m.color === c)) ?? 'sand'}
-                submitLabel={t('common.add')}
-                onSubmit={(m) => {
-                  setMembers([...members, m])
-                  setAdding(false)
-                }}
-              />
-            </Sheet>
-          )}
         </>
       )}
 
@@ -185,7 +161,7 @@ export function Onboarding() {
           <div className="flex-1" />
           <Speech>{t('home.empty')}</Speech>
           <ErrorText>{error}</ErrorText>
-          <Button full disabled={busy || !concern} onClick={() => run(() => createFamily(familyName.trim(), lifestyle, concern, members), 'err.generic')}>
+          <Button full disabled={busy || !concern} onClick={() => run(() => createFamily(members[0].name, lifestyle, concern, members), 'err.generic')}>
             {t('ob.finish')}
           </Button>
         </>
