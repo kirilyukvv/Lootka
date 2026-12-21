@@ -20,6 +20,18 @@ function ok<T = any>(res: { data: unknown; error: { message: string } | null }):
 
 const num = (v: unknown) => (v == null ? null : Number(v))
 
+/** The server returns at most 1000 rows per request, and a year of statements is more than that, so read page by page. */
+async function allTxs(fid: string): Promise<Tx[]> {
+  const out: Tx[] = []
+  for (let from = 0; ; from += 1000) {
+    const page = ok<Tx[]>(
+      await supabase.from('transactions').select('*').eq('family_id', fid).order('date', { ascending: false }).order('created_at', { ascending: false }).order('id').range(from, from + 999),
+    )
+    out.push(...page)
+    if (page.length < 1000) return out
+  }
+}
+
 /** Everything the signed-in user's family has. Null when the user is not in a family yet. */
 export async function loadData(userId: string): Promise<Data | null> {
   const mine = ok(await supabase.from('members').select('family_id').eq('user_id', userId).maybeSingle())
@@ -29,7 +41,7 @@ export async function loadData(userId: string): Promise<Data | null> {
     supabase.from('families').select('*').eq('id', fid).single(),
     supabase.from('members').select('*').eq('family_id', fid).order('created_at'),
     supabase.from('accounts').select('*').eq('family_id', fid).order('created_at'),
-    supabase.from('transactions').select('*').eq('family_id', fid).order('date', { ascending: false }).order('created_at', { ascending: false }).limit(5000),
+    allTxs(fid),
     supabase.from('rules').select('*').eq('family_id', fid),
     supabase.from('quest_log').select('quest').eq('family_id', fid),
   ])
@@ -37,7 +49,12 @@ export async function loadData(userId: string): Promise<Data | null> {
     family: ok(family),
     members: ok(members),
     accounts: ok(accounts).map((a: Account) => ({ ...a, balance: num(a.balance) })),
-    txs: ok(txs).map((t: Tx) => ({ ...t, amount: Number(t.amount), orig_amount: num(t.orig_amount) })),
+    // Rows saved before a rule existed get their category here, so nothing waits to be sorted by hand.
+    txs: txs.map((t: Tx) => {
+      const amount = Number(t.amount)
+      const category = t.kind === 'regular' && !t.category ? builtInCategory(t.merchant ?? normaliseMerchant(t.description), t.op_type, amount) : t.category
+      return { ...t, amount, category, orig_amount: num(t.orig_amount) }
+    }),
     rules: ok(rules),
     quests: ok(quests).map((q: { quest: string }) => q.quest),
   }
@@ -68,12 +85,14 @@ export async function confirmQuest(familyId: string, memberId: string, quest: st
   ok(await supabase.from('quest_log').upsert({ family_id: familyId, member_id: memberId, quest }, { onConflict: 'family_id,quest', ignoreDuplicates: true }))
 }
 
-/** The category a new row gets: the family's own rule first, then the built-in merchant list. */
-export function categorise(rules: Rule[], description: string, opType: Tx['op_type'], amount: number): { category: string | null; kind: Kind } {
-  const merchant = normaliseMerchant(description)
-  const rule = rules.find((r) => r.merchant === merchant)
+/**
+ * The category a new row is saved with: the family's own rule, or nothing.
+ * Rows saved with nothing are filled from the built-in list each time they are loaded, so better built-in rules reach old rows too.
+ */
+export function categorise(rules: Rule[], description: string): { category: string | null; kind: Kind } {
+  const rule = rules.find((r) => r.merchant === normaliseMerchant(description))
   if (rule) return { category: rule.kind === 'internal' ? null : rule.category, kind: rule.kind }
-  return { category: builtInCategory(merchant, opType, amount), kind: 'regular' }
+  return { category: null, kind: 'regular' }
 }
 
 export interface ImportResult {
@@ -110,7 +129,7 @@ export async function saveImport(data: Data, me: Member, parsed: ParsedAccount[]
         .single(),
     ) as { id: string }
     const rows = p.rows.map((r) => {
-      const c = r.kind === 'internal' ? { category: null, kind: 'internal' as Kind } : categorise(data.rules, r.description, r.opType, r.amount)
+      const c = r.kind === 'internal' ? { category: null, kind: 'internal' as Kind } : categorise(data.rules, r.description)
       return {
         family_id: fid,
         account_id: account.id,
@@ -144,7 +163,7 @@ export async function sortTx(data: Data, tx: Tx, choice: { category: string } | 
   const set = 'internal' in choice ? { kind: 'internal', category: null } : { kind: 'regular', category: choice.category }
   ok(await supabase.from('transactions').update(set).eq('id', tx.id))
   if (!tx.merchant) return
-  // Other entries from the same merchant that nobody has sorted yet follow along.
+  // Other entries from the same merchant that nobody has set by hand follow along.
   ok(await supabase.from('transactions').update(set).eq('family_id', data.family.id).eq('merchant', tx.merchant).eq('kind', 'regular').is('category', null).is('pair_id', null))
   ok(await supabase.from('rules').upsert({ family_id: data.family.id, merchant: tx.merchant, ...set }, { onConflict: 'family_id,merchant' }))
 }

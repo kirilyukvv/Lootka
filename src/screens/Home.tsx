@@ -4,7 +4,7 @@ import { Hero, Speech, OVERLAP, rowSize } from '../components/Hero'
 import { MonthSwitch } from '../components/MonthSwitch'
 import { Button, Card, GroupLabel } from '../components/ui'
 import { t, type Key } from '../lib/i18n'
-import { isUnsorted, lifeEvents, moneyMap, quests } from '../lib/logic'
+import { lifeEvents, moneyMap, quests } from '../lib/logic'
 import { money } from '../lib/money'
 import { useFamily } from '../store'
 
@@ -24,18 +24,17 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
   const { data, me } = useFamily()
   const cur = data.family.currency
   const map = moneyMap(data.txs, month, cur)
-  const unsorted = data.txs.filter(isUnsorted).length
+  const balances = data.accounts.filter((a) => a.balance != null && a.currency === cur)
+  const balance = balances.reduce((s, a) => s + a.balance!, 0)
   const events = lifeEvents(data.members).slice(0, 3)
   const quest = quests(data.txs, data.members, data.quests).find((q) => !q.done)
 
-  const mood = !data.txs.length ? 'wave' : unsorted ? 'think' : map.free >= 0 ? 'proud' : 'sad'
+  const mood = !data.txs.length ? 'wave' : map.free >= 0 ? 'proud' : 'sad'
   const speech = !data.txs.length
     ? t('home.empty')
-    : unsorted
-      ? t('home.sort', { n: unsorted })
-      : map.free >= 0
-        ? t('home.free', { amount: money(map.free, cur) })
-        : t('home.over', { amount: money(-map.free, cur) })
+    : map.free >= 0
+      ? t('home.free', { amount: money(map.free, cur) })
+      : t('home.over', { amount: money(-map.free, cur) })
 
   const size = rowSize(data.members.length, 160)
   return (
@@ -51,6 +50,13 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
         ))}
       </div>
       <Speech>{speech}</Speech>
+
+      {balances.length > 0 && (
+        <div className="text-center">
+          <p className="text-xs text-muted-foreground">{t('home.balance')}</p>
+          <p className="font-mono text-[2rem] leading-10 font-semibold tracking-tight tabular-nums">{money(balance, cur)}</p>
+        </div>
+      )}
 
       {!data.txs.length ? (
         <Button full onClick={() => go('money', 'import')}>
@@ -70,11 +76,6 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
           <Row label={t('map.savings')} value={money(map.savings, cur)} />
           {map.internal > 0 && <Row label={t('map.internal')} value={money(map.internal, cur)} />}
           {map.otherCurrency > 0 && <p className="pt-2 text-xs text-muted-foreground">{t('map.otherCurrency', { n: map.otherCurrency })}</p>}
-          {unsorted > 0 && (
-            <Button variant="outline" full className="mt-3" onClick={() => go('money', 'sort')}>
-              {t('money.sort')} · {unsorted}
-            </Button>
-          )}
         </Card>
       )}
 

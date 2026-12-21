@@ -1,3 +1,4 @@
+import { builtInCategory } from './categories'
 import { expect, test } from 'vitest'
 import { lifeEvents, moneyMap, quests } from './logic'
 import type { Member, Tx } from './types'
@@ -38,5 +39,14 @@ test('life events come from ages, nearest first', () => {
 
 test('quests are checked against data', () => {
   const q = quests([tx(-1, 'cafes'), tx(-1, null)], [member('A', 'self', 1990, 'u1'), member('B', 'partner', 1990, 'u2')], ['free'])
-  expect(q.map((x) => x.done)).toEqual([false, false, true, true])
+  expect(q.map((x) => x.done)).toEqual([true, true, true])
+})
+
+test('every row gets a category without asking anyone', () => {
+  expect(builtInCategory('yandex.taxi', 'purchase', -900)).toBe('transport')
+  expect(builtInCategory('qwerty 123', 'purchase', -900)).toBe('other')
+  expect(builtInCategory('someone', 'transfer', -5000)).toBe('transfers_out')
+  expect(builtInCategory('someone', 'topup', 5000)).toBe('transfers_in')
+  expect(builtInCategory('зарплата', 'topup', 500000)).toBe('salary')
+  expect(builtInCategory('банкомат', 'withdrawal', -10000)).toBe('cash')
 })
