@@ -39,7 +39,7 @@ export function Family() {
         {data.members.map((m) => (
           <div key={m.id} className="flex items-center gap-3">
             <div className="flex w-12 justify-center">
-              <Hero character={m.character} color={m.color} size={64} />
+              <Hero character={m.character} size={64} />
             </div>
             <div className="flex-1">
               <p className="font-medium">{m.name}</p>
@@ -74,7 +74,7 @@ export function Family() {
                 </p>
                 <p className="text-xs text-muted-foreground">{data.members.find((m) => m.id === a.member_id)?.name}</p>
               </div>
-              {a.balance != null && <span className="font-medium tabular-nums">{money(a.balance, a.currency)}</span>}
+              {a.balance != null && <span className="font-medium font-mono tabular-nums">{money(a.balance, a.currency)}</span>}
             </div>
           ))
         ) : (

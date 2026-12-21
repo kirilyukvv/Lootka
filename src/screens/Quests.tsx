@@ -44,7 +44,7 @@ export function Quests({ go }: { go: Go }) {
           </div>
           {!q.done && q.key === 'free' && data.txs.length > 0 && (
             <>
-              <p className="text-[2rem] leading-10 font-semibold tracking-tight tabular-nums">{money(free, data.family.currency)}</p>
+              <p className="text-[2rem] leading-10 font-semibold tracking-tight font-mono tabular-nums">{money(free, data.family.currency)}</p>
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => go('home')}>
                   {t('map.title')}

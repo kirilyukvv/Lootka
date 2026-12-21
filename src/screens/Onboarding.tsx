@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Plus, X } from 'lucide-react'
 import { Hero, Speech } from '../components/Hero'
 import { MemberForm } from '../components/MemberForm'
-import { Button, Chip, ErrorText, Field, Input, Sheet } from '../components/ui'
+import { Button, Chip, ErrorText, Field, Input, Sheet, cx } from '../components/ui'
 import { createFamily, joinFamily } from '../lib/api'
 import { t, useLang, type Key } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
@@ -43,7 +43,8 @@ export function Onboarding() {
   const title = step === 'start' || step === 'join' ? 'Lootka' : t(`ob.${step}.title`)
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col gap-4 overflow-y-auto p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className={cx('h-full overflow-y-auto', (step === 'you' || step === 'family') && 'bg-stage')}>
+      <div className="mx-auto flex min-h-full max-w-md flex-col gap-4 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="flex min-h-11 items-center gap-1">
         {step !== 'start' && (
           <Button variant="ghost" className="-ml-2 px-2" aria-label={t('common.back')} onClick={() => setStep(back[step])}>
@@ -82,9 +83,9 @@ export function Onboarding() {
 
       {step === 'you' && (
         <>
-          <p className="text-muted-foreground">{t('ob.you.sub')}</p>
           <MemberForm
             self
+            big
             color="sky"
             submitLabel={t('common.next')}
             onSubmit={(m) => {
@@ -99,10 +100,10 @@ export function Onboarding() {
       {step === 'family' && (
         <>
           <p className="text-muted-foreground">{t('ob.family.sub')}</p>
-          <div className="flex min-h-32 flex-wrap items-end justify-center gap-x-2 gap-y-4 p-4">
+          <div className="flex flex-1 flex-wrap content-center items-end justify-center gap-x-2 gap-y-6 p-4">
             {members.map((m, i) => (
               <div key={i} className="relative flex flex-col items-center gap-1">
-                <Hero character={m.character} color={m.color} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
+                <Hero character={m.character} size={128} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
                 <span className="max-w-20 truncate text-xs font-medium">{m.name}</span>
                 {i > 0 && (
                   <button
@@ -126,7 +127,6 @@ export function Onboarding() {
           <Field label={t('ob.family.name')}>
             <Input value={familyName} onChange={(e) => setFamilyName(e.target.value)} />
           </Field>
-          <div className="flex-1" />
           <Button full disabled={!familyName.trim()} onClick={() => setStep('life')}>
             {t('common.next')}
           </Button>
@@ -183,6 +183,7 @@ export function Onboarding() {
           </Button>
         </>
       )}
+      </div>
     </div>
   )
 }
