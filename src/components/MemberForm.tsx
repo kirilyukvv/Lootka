@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { t } from '../lib/i18n'
 import type { Character, NewMember, Role } from '../lib/types'
 import { Hero } from './Hero'
-import { Button, Field, Input, cx } from './ui'
+import { Button, Field, Input, Segmented, cx } from './ui'
 
 const CHARACTERS: Character[] = ['man', 'woman', 'boy', 'girl', 'grandpa', 'grandma']
 const ROLES = ['partner', 'parent', 'child'] as const
@@ -16,14 +16,6 @@ const HERO: Record<(typeof ROLES)[number], Record<Gender, Character>> = {
 
 /** The height of the zone the onboarding heroes stand in, so they keep their place from one step to the next. */
 export const STAGE = 300
-
-function Choice({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cx('min-h-11 flex-1 rounded-lg border text-sm font-medium', on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background')}>
-      {children}
-    </button>
-  )
-}
 
 /** The first member picks their own hero: one large hero, arrows and swipe to change it, then name and birth year. */
 export function SelfForm({ color, submitLabel, onSubmit }: { color: NewMember['color']; submitLabel: string; onSubmit: (m: NewMember) => void }) {
@@ -88,22 +80,18 @@ export function MemberForm({ color, primary, onSubmit }: { color: NewMember['col
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label={t('member.role')} className="flex gap-2">
-        {ROLES.map((r) => (
-          <Choice key={r} on={role === r} onClick={() => setRole(r)}>
-            {t(`role.${r}`)}
-          </Choice>
-        ))}
-      </div>
+      <Segmented label={t('member.role')} value={role} options={ROLES.map((r) => [r, t(`role.${r}`)])} onChange={setRole} />
       <div className="flex gap-2">
-        <div role="group" aria-label={t('member.gender')} className="flex flex-1 gap-2">
-          <Choice on={gender === 'm'} onClick={() => setGender('m')}>
-            {t('member.gender.m')}
-          </Choice>
-          <Choice on={gender === 'f'} onClick={() => setGender('f')}>
-            {t('member.gender.f')}
-          </Choice>
-        </div>
+        <Segmented
+          className="flex-1"
+          label={t('member.gender')}
+          value={gender}
+          options={[
+            ['m', t('member.gender.m')],
+            ['f', t('member.gender.f')],
+          ]}
+          onChange={setGender}
+        />
         <Input className="flex-1" aria-label={t('member.age')} placeholder={t('member.age')} value={age} inputMode="numeric" maxLength={3} onChange={(e) => setAge(e.target.value.replace(/\D/g, ''))} />
       </div>
       <Input aria-label={t('member.name')} placeholder={t('member.name')} value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} />
