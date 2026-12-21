@@ -68,7 +68,7 @@ function Shell() {
             type="button"
             aria-current={tab === id ? 'page' : undefined}
             onClick={() => go(id)}
-            className={cx('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium', tab === id ? 'text-primary' : 'text-muted-foreground')}
+            className={cx('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium', tab === id ? 'text-foreground' : 'text-muted-foreground')}
           >
             <Icon size={22} />
             {t(label)}
