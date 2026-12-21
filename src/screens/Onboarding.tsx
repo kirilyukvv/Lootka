@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, X } from 'lucide-react'
-import { Hero, Speech, OVERLAP, rowSize } from '../components/Hero'
+import { Hero, Speech } from '../components/Hero'
 import { MemberForm, STAGE, SelfForm } from '../components/MemberForm'
 import { Button, Chip, ErrorText, Field, Input, cx } from '../components/ui'
 import { createFamily, joinFamily } from '../lib/api'
@@ -41,9 +41,16 @@ export function Onboarding() {
   const others = members.map((m, i): [NewMember, number] => [m, i]).slice(1)
   const right = others.filter(([, i]) => i % 2 === 1)
   const left = others.filter(([, i]) => i % 2 === 0).reverse()
-  const size = rowSize(2 * right.length + 1, STAGE)
+  // Heroes keep their size however many there are. A hero's body is about a third of its artboard, so this slot lets neighbours overlap by up to a fifth.
+  const size = STAGE
+  const slot = size * 0.3
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = row.current
+    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+  }, [members.length, step])
   const hero = ([m, i]: [NewMember, number]) => (
-    <div key={i} className="relative flex shrink-0 flex-col items-center" style={{ width: size * 0.6, marginInline: (-size * OVERLAP) / 2 }}>
+    <div key={i} className="relative flex shrink-0 flex-col items-center" style={{ width: slot }}>
       <Hero character={m.character} size={size} moment={i === 0 ? 'idle' : i % 2 ? 'join-right' : 'join-left'} />
       <span className="absolute top-full mt-1 max-w-full truncate text-xs font-medium">{m.name}</span>
       {i > 0 && (
@@ -51,7 +58,7 @@ export function Onboarding() {
           type="button"
           aria-label={`${t('common.remove')}: ${m.name}`}
           onClick={() => setMembers(members.filter((_, j) => j !== i))}
-          className="absolute -top-8 left-1/2 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card"
+          className="absolute top-0 left-1/2 z-10 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card"
         >
           <X size={14} />
         </button>
@@ -115,13 +122,16 @@ export function Onboarding() {
 
       {step === 'family' && (
         <>
-          <div className="flex items-end justify-center" style={{ height: STAGE }}>
-            <div className="flex flex-1 basis-0 items-end justify-end">{left.map(hero)}</div>
-            {hero([members[0], 0])}
-            <div className="flex flex-1 basis-0 items-end justify-start">{right.map(hero)}</div>
+          {/* The row scrolls sideways once the family is wider than the screen; the first member stays in the middle. */}
+          <div ref={row} className="-mx-4 overflow-x-auto overflow-y-hidden pb-6 [scrollbar-width:none]">
+            <div className="grid w-max min-w-full grid-cols-[1fr_auto_1fr] items-end px-12" style={{ height: STAGE }}>
+              <div className="flex items-end justify-end">{left.map(hero)}</div>
+              {hero([members[0], 0])}
+              <div className="flex items-end justify-start">{right.map(hero)}</div>
+            </div>
           </div>
           <div className="flex-1" />
-          {members.length < 5 && <MemberForm color={COLORS.find((c) => !members.some((m) => m.color === c)) ?? 'sand'} onSubmit={(m) => setMembers([...members, m])} />}
+          <MemberForm color={COLORS[members.length % COLORS.length]} onSubmit={(m) => setMembers([...members, m])} />
           <Button full onClick={() => setStep('life')}>
             {t('common.next')}
           </Button>
