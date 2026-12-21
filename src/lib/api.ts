@@ -1,0 +1,175 @@
+import { builtInCategory, normaliseMerchant } from './categories'
+import type { ParsedAccount } from './import'
+import { supabase } from './supabase'
+import type { Account, Family, Kind, Member, NewMember, Rule, Tx } from './types'
+
+export interface Data {
+  family: Family
+  members: Member[]
+  accounts: Account[]
+  txs: Tx[]
+  rules: Rule[]
+  quests: string[]
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- rows are typed where they are used
+function ok<T = any>(res: { data: unknown; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message)
+  return res.data as T
+}
+
+const num = (v: unknown) => (v == null ? null : Number(v))
+
+/** Everything the signed-in user's family has. Null when the user is not in a family yet. */
+export async function loadData(userId: string): Promise<Data | null> {
+  const mine = ok(await supabase.from('members').select('family_id').eq('user_id', userId).maybeSingle())
+  if (!mine) return null
+  const fid = mine.family_id
+  const [family, members, accounts, txs, rules, quests] = await Promise.all([
+    supabase.from('families').select('*').eq('id', fid).single(),
+    supabase.from('members').select('*').eq('family_id', fid).order('created_at'),
+    supabase.from('accounts').select('*').eq('family_id', fid).order('created_at'),
+    supabase.from('transactions').select('*').eq('family_id', fid).order('date', { ascending: false }).order('created_at', { ascending: false }).limit(5000),
+    supabase.from('rules').select('*').eq('family_id', fid),
+    supabase.from('quest_log').select('quest').eq('family_id', fid),
+  ])
+  return {
+    family: ok(family),
+    members: ok(members),
+    accounts: ok(accounts).map((a: Account) => ({ ...a, balance: num(a.balance) })),
+    txs: ok(txs).map((t: Tx) => ({ ...t, amount: Number(t.amount), orig_amount: num(t.orig_amount) })),
+    rules: ok(rules),
+    quests: ok(quests).map((q: { quest: string }) => q.quest),
+  }
+}
+
+export async function createFamily(name: string, lifestyle: string[], concern: string | null, members: NewMember[]) {
+  ok(await supabase.rpc('create_family', { p_name: name, p_currency: 'KZT', p_lifestyle: lifestyle, p_concern: concern, p_members: members }))
+}
+
+export async function joinFamily(code: string) {
+  ok(await supabase.rpc('join_family', { p_code: code }))
+}
+
+export async function createInvite(memberId: string): Promise<string> {
+  return ok(await supabase.rpc('create_invite', { p_member: memberId }))
+}
+
+export async function addMember(familyId: string, m: NewMember) {
+  ok(await supabase.from('members').insert({ family_id: familyId, ...m }))
+}
+
+export async function confirmQuest(familyId: string, memberId: string, quest: string) {
+  ok(await supabase.from('quest_log').upsert({ family_id: familyId, member_id: memberId, quest }, { onConflict: 'family_id,quest', ignoreDuplicates: true }))
+}
+
+/** The category a new row gets: the family's own rule first, then the built-in merchant list. */
+export function categorise(rules: Rule[], description: string, opType: Tx['op_type'], amount: number): { category: string | null; kind: Kind } {
+  const merchant = normaliseMerchant(description)
+  const rule = rules.find((r) => r.merchant === merchant)
+  if (rule) return { category: rule.kind === 'internal' ? null : rule.category, kind: rule.kind }
+  return { category: builtInCategory(merchant, opType, amount), kind: 'regular' }
+}
+
+export interface ImportResult {
+  added: number
+  skipped: number
+  matched: number
+}
+
+/** Save parsed statement rows. Rows the family already has are skipped by fingerprint. */
+export async function saveImport(data: Data, me: Member, parsed: ParsedAccount[], owners: Record<number, string>): Promise<ImportResult> {
+  const fid = data.family.id
+  const result: ImportResult = { added: 0, skipped: 0, matched: 0 }
+  for (const [i, p] of parsed.entries()) {
+    if (!p.rows.length) continue
+    let account = data.accounts.find((a) => a.bank === p.bank && a.last4 === p.last4 && a.currency === p.currency)
+    const balance = p.closingBalance == null ? {} : { balance: p.closingBalance, balance_date: p.periodEnd }
+    if (!account) {
+      const name = `${p.bank === 'kaspi' ? 'Kaspi Gold' : 'Halyk'} ${p.currency}`
+      account = ok(
+        await supabase
+          .from('accounts')
+          .insert({ family_id: fid, member_id: owners[i] ?? me.id, name, bank: p.bank, type: 'card', currency: p.currency, last4: p.last4, ...balance })
+          .select()
+          .single(),
+      ) as Account
+    } else if (p.closingBalance != null && (!account.balance_date || account.balance_date <= p.periodEnd)) {
+      ok(await supabase.from('accounts').update(balance).eq('id', account.id))
+    }
+    const imp = ok(
+      await supabase
+        .from('imports')
+        .insert({ family_id: fid, account_id: account.id, bank: p.bank, period_start: p.periodStart, period_end: p.periodEnd, imported_by: me.id })
+        .select('id')
+        .single(),
+    ) as { id: string }
+    const rows = p.rows.map((r) => {
+      const c = r.kind === 'internal' ? { category: null, kind: 'internal' as Kind } : categorise(data.rules, r.description, r.opType, r.amount)
+      return {
+        family_id: fid,
+        account_id: account.id,
+        import_id: imp.id,
+        date: r.date,
+        amount: r.amount,
+        currency: p.currency,
+        orig_amount: r.origAmount ?? null,
+        orig_currency: r.origCurrency ?? null,
+        description: r.description,
+        merchant: normaliseMerchant(r.description),
+        op_type: r.opType,
+        category: c.category,
+        kind: c.kind,
+        source: 'import',
+        fingerprint: r.fingerprint,
+      }
+    })
+    const saved = ok(await supabase.from('transactions').upsert(rows, { onConflict: 'account_id,fingerprint', ignoreDuplicates: true }).select('id')) as unknown[]
+    const added = saved.length
+    ok(await supabase.from('imports').update({ new_count: added, skipped_count: rows.length - added }).eq('id', imp.id))
+    result.added += added
+    result.skipped += rows.length - added
+  }
+  result.matched = ok(await supabase.rpc('match_internal_transfers', { p_family: fid })) ?? 0
+  return result
+}
+
+/** Sort one entry and teach the app: the same merchant or person is sorted the same way from now on. */
+export async function sortTx(data: Data, tx: Tx, choice: { category: string } | { internal: true }) {
+  const set = 'internal' in choice ? { kind: 'internal', category: null } : { kind: 'regular', category: choice.category }
+  ok(await supabase.from('transactions').update(set).eq('id', tx.id))
+  if (!tx.merchant) return
+  // Other entries from the same merchant that nobody has sorted yet follow along.
+  ok(await supabase.from('transactions').update(set).eq('family_id', data.family.id).eq('merchant', tx.merchant).eq('kind', 'regular').is('category', null).is('pair_id', null))
+  ok(await supabase.from('rules').upsert({ family_id: data.family.id, merchant: tx.merchant, ...set }, { onConflict: 'family_id,merchant' }))
+}
+
+export async function addManualTx(data: Data, me: Member, input: { amount: number; date: string; description: string; category: string; accountId: string | null }) {
+  let accountId = input.accountId
+  if (!accountId) {
+    const cash = ok(
+      await supabase.from('accounts').insert({ family_id: data.family.id, member_id: me.id, name: 'Cash', bank: 'cash', type: 'cash', currency: data.family.currency }).select('id').single(),
+    ) as { id: string }
+    accountId = cash.id
+  }
+  const account = data.accounts.find((a) => a.id === accountId)
+  ok(
+    await supabase.from('transactions').insert({
+      family_id: data.family.id,
+      account_id: accountId,
+      date: input.date,
+      amount: input.amount,
+      currency: account?.currency ?? data.family.currency,
+      description: input.description,
+      merchant: normaliseMerchant(input.description),
+      op_type: input.amount > 0 ? 'topup' : 'purchase',
+      category: input.category,
+      source: 'manual',
+      fingerprint: `manual|${crypto.randomUUID()}`,
+    }),
+  )
+}
+
+export async function removeTx(id: string) {
+  ok(await supabase.from('transactions').delete().eq('id', id))
+}
