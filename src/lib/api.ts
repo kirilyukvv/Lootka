@@ -55,6 +55,11 @@ export async function createInvite(memberId: string): Promise<string> {
   return ok(await supabase.rpc('create_invite', { p_member: memberId }))
 }
 
+/** Deletes the whole family and everything in it, for every member. */
+export async function resetFamily() {
+  ok(await supabase.rpc('reset_family'))
+}
+
 export async function addMember(familyId: string, m: NewMember) {
   ok(await supabase.from('members').insert({ family_id: familyId, ...m }))
 }
