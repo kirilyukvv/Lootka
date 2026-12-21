@@ -53,7 +53,7 @@ function paint(node: unknown, tint: Rgb, ink: Rgb) {
  * so the box is 0.6 wide and the artboard is centred inside it.
  * Decorative: the member's name is always written next to it.
  */
-export function Hero({ character, color, moment = 'idle', size = 96 }: { character: Character; color: MemberColor; moment?: Moment; size?: number }) {
+export function Hero({ character, color, moment = 'idle', size = 96, white }: { character: Character; color: MemberColor; moment?: Moment; size?: number; white?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -69,7 +69,9 @@ export function Hero({ character, color, moment = 'idle', size = 96 }: { charact
           if (cancelled) return
           const data = structuredClone(file)
           const style = getComputedStyle(el)
-          paint(data, rgb(style.getPropertyValue(`--member-${color}`)), rgb(style.getPropertyValue('--foreground')))
+          // A white hero stands on a coloured stage, so its line stays dark in both themes.
+          if (white) paint(data, [1, 1, 1, 1], rgb('#1f1f1a'))
+          else paint(data, rgb(style.getPropertyValue(`--member-${color}`)), rgb(style.getPropertyValue('--foreground')))
           const once = ONCE.includes(m)
           const next = lottie.loadAnimation({ container: el, renderer: 'svg', loop: !once && !still, autoplay: !still, animationData: data })
           // Under Reduce Motion show the resting pose: the last frame of a one-shot, the first of a loop.
@@ -88,7 +90,7 @@ export function Hero({ character, color, moment = 'idle', size = 96 }: { charact
       dark.removeEventListener('change', repaint)
       anim?.destroy()
     }
-  }, [character, color, moment])
+  }, [character, color, moment, white])
 
   return (
     <div aria-hidden className="relative shrink-0 overflow-hidden" style={{ width: size * 0.6, height: size }}>

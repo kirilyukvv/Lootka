@@ -34,13 +34,13 @@ export function MemberForm({ self, big, color, submitLabel, onSubmit }: { self?:
           <ChevronLeft size={28} />
         </Button>
         <div className="flex flex-col items-center">
-          <Hero character={character} color={color} size={big ? 340 : 200} moment="wave" />
+          <Hero character={character} color={color} size={big ? 340 : 200} white={big} moment="wave" />
           <p aria-live="polite" className="text-[0.9375rem] font-medium">
             {t(`char.${character}`)}
           </p>
           <div aria-hidden className="mt-2 flex gap-1.5">
             {CHARACTERS.map((c) => (
-              <span key={c} className={cx('size-1.5 rounded-full', c === character ? 'bg-foreground' : 'bg-border')} />
+              <span key={c} className={cx('size-1.5 rounded-full', c === character ? 'bg-foreground' : 'bg-foreground/25')} />
             ))}
           </div>
         </div>
