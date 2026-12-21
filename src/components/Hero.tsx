@@ -98,6 +98,10 @@ export function Hero({ character, moment = 'idle', size = 96 }: { character: Cha
 export const OVERLAP = 0.15
 export const rowSize = (count: number, max: number) => Math.min(max, Math.floor(328 / (0.6 * count - OVERLAP * (count - 1))))
 
+/** Head width of each character on the 512 artboard, without hair. Heroes are spaced by it. */
+const HEAD: Record<Character, number> = { man: 152, woman: 139, boy: 116, girl: 116, grandpa: 145, grandma: 137 }
+export const headWidth = (character: Character, size: number) => (HEAD[character] / 512) * size
+
 /** What the hero says: one short sentence. */
 export function Speech({ children }: { children: string }) {
   return <p className="rounded-2xl border border-border bg-card px-4 py-3 text-[0.9375rem] leading-[1.375rem] font-medium">{children}</p>

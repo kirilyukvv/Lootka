@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, X } from 'lucide-react'
-import { Hero, Speech } from '../components/Hero'
+import { Hero, Speech, headWidth } from '../components/Hero'
 import { MemberForm, STAGE, SelfForm } from '../components/MemberForm'
 import { Button, Chip, ErrorText, Field, Input, cx } from '../components/ui'
 import { createFamily, joinFamily } from '../lib/api'
@@ -41,16 +41,15 @@ export function Onboarding() {
   const others = members.map((m, i): [NewMember, number] => [m, i]).slice(1)
   const right = others.filter(([, i]) => i % 2 === 1)
   const left = others.filter(([, i]) => i % 2 === 0).reverse()
-  // Heroes keep their size however many there are. A hero's body is about a third of its artboard, so this slot lets neighbours overlap by up to a fifth.
+  // Heroes keep their size however many there are. Each takes four fifths of its head's width, so neighbours overlap a little.
   const size = STAGE
-  const slot = size * 0.3
   const row = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = row.current
     if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
   }, [members.length, step])
   const hero = ([m, i]: [NewMember, number]) => (
-    <div key={i} className="relative flex shrink-0 flex-col items-center" style={{ width: slot }}>
+    <div key={i} className="relative flex shrink-0 flex-col items-center" style={{ width: headWidth(m.character, size) * 0.8 }}>
       <Hero character={m.character} size={size} moment={i === 0 ? 'idle' : i % 2 ? 'join-right' : 'join-left'} />
       <span className="absolute top-full mt-1 max-w-full truncate text-xs font-medium">{m.name}</span>
       {i > 0 && (
