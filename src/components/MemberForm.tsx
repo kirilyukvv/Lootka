@@ -34,7 +34,7 @@ export function MemberForm({ self, big, color, submitLabel, onSubmit }: { self?:
           <ChevronLeft size={28} />
         </Button>
         <div className="flex flex-col items-center">
-          <Hero character={character} color={color} size={big ? 340 : 200} white={big} moment="wave" />
+          <Hero character={character} size={big ? 340 : 200} moment="wave" />
           <p aria-live="polite" className="text-[0.9375rem] font-medium">
             {t(`char.${character}`)}
           </p>

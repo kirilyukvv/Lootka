@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/montserrat/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 /* Tokens copied from the Lootka design system (Banyan base plus the Lootka layer). */
 :root {
@@ -58,6 +59,8 @@
 
 @theme inline {
   --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Amounts: every digit the same width, so columns of money line up. */
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --color-background: var(--background);
   --color-stage: var(--stage);
   --color-foreground: var(--foreground);

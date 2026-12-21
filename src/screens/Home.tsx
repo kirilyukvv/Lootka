@@ -15,7 +15,7 @@ function Row({ label, value, hint, strong }: { label: string; value: string; hin
         {label}
         {hint && <span className="block text-xs font-normal text-muted-foreground">{hint}</span>}
       </span>
-      <span className={`tabular-nums ${strong ? 'text-lg font-semibold' : 'font-medium'}`}>{value}</span>
+      <span className={`font-mono tabular-nums ${strong ? 'text-lg font-semibold' : 'font-medium'}`}>{value}</span>
     </div>
   )
 }
@@ -44,7 +44,7 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
       <div className="flex flex-wrap items-end justify-center gap-x-2 gap-y-2 px-4 pt-2">
         {data.members.map((m) => (
           <div key={m.id} className="flex flex-col items-center gap-1">
-            <Hero character={m.character} color={m.color} moment={m.id === me.id ? mood : 'idle'} />
+            <Hero character={m.character} moment={m.id === me.id ? mood : 'idle'} />
             <span className="max-w-20 truncate text-xs font-medium">{m.name}</span>
           </div>
         ))}

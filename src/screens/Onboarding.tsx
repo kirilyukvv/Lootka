@@ -103,7 +103,7 @@ export function Onboarding() {
           <div className="flex flex-1 flex-wrap content-center items-end justify-center gap-x-2 gap-y-6 p-4">
             {members.map((m, i) => (
               <div key={i} className="relative flex flex-col items-center gap-1">
-                <Hero character={m.character} color={m.color} size={128} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
+                <Hero character={m.character} size={128} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
                 <span className="max-w-20 truncate text-xs font-medium">{m.name}</span>
                 {i > 0 && (
                   <button

@@ -31,7 +31,7 @@ function TxRow({ tx, data, onClick }: { tx: Tx; data: Data; onClick: () => void 
           {member && ` · ${member.name}`}
         </span>
       </span>
-      <span className={cx('shrink-0 font-medium tabular-nums', tx.kind === 'internal' && 'text-muted-foreground')}>{money(tx.amount, tx.currency, { sign: true })}</span>
+      <span className={cx('shrink-0 font-medium font-mono tabular-nums', tx.kind === 'internal' && 'text-muted-foreground')}>{money(tx.amount, tx.currency, { sign: true })}</span>
     </button>
   )
 }
@@ -58,8 +58,8 @@ function Choices({ tx, busy, onPick }: { tx: Tx; busy: boolean; onPick: (c: { ca
 function TxHead({ tx }: { tx: Tx }) {
   return (
     <div>
-      <p className="text-[2rem] leading-10 font-semibold tracking-tight tabular-nums">{money(tx.amount, tx.currency, { sign: true, cents: tx.amount % 1 !== 0 })}</p>
-      {tx.orig_currency && tx.orig_amount != null && <p className="text-xs text-muted-foreground tabular-nums">{money(tx.orig_amount, tx.orig_currency, { cents: true })}</p>}
+      <p className="text-[2rem] leading-10 font-semibold tracking-tight font-mono tabular-nums">{money(tx.amount, tx.currency, { sign: true, cents: tx.amount % 1 !== 0 })}</p>
+      {tx.orig_currency && tx.orig_amount != null && <p className="text-xs text-muted-foreground font-mono tabular-nums">{money(tx.orig_amount, tx.orig_currency, { cents: true })}</p>}
       <p className="font-medium">{tx.description}</p>
       <p className="text-xs text-muted-foreground">{dayName(tx.date)}</p>
     </div>
@@ -105,7 +105,7 @@ function SortSheet({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <div className="flex items-end gap-3">
-            <Hero character={me.character} color={me.color} moment="cheer" />
+            <Hero character={me.character} moment="cheer" />
             <p className="flex-1 pb-4 text-[0.9375rem] font-medium">{t('sort.done')}</p>
           </div>
           <Button full onClick={onClose}>

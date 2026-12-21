@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import lottie, { type AnimationItem } from 'lottie-web/build/player/lottie_light'
-import type { Character, MemberColor } from '../lib/types'
+import type { Character } from '../lib/types'
 
 export type Moment =
   | 'idle' | 'wave' | 'cheer' | 'run' | 'think' | 'surprise' | 'sad' | 'sleep' | 'heart' | 'shy' | 'proud' | 'rest'
@@ -26,16 +26,11 @@ function load(character: Character, moment: Moment): Promise<unknown> {
 
 type Rgb = [number, number, number, number]
 
-/** A CSS colour (any syntax, including oklch) as the 0–1 RGB that Lottie wants. */
-function rgb(cssColor: string): Rgb {
-  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
-  ctx.fillStyle = cssColor
-  ctx.fillRect(0, 0, 1, 1)
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
-  return [r / 255, g / 255, b / 255, 1]
-}
+/** Heroes are never coloured: a white body and a dark line, in both themes. */
+const WHITE: Rgb = [1, 1, 1, 1]
+const INK: Rgb = [0.12, 0.12, 0.1, 1]
 
-/** Fill the body with the member's colour and draw the black line in the theme's ink. */
+/** Repaint the fills named `tint` and the black line. */
 function paint(node: unknown, tint: Rgb, ink: Rgb) {
   if (Array.isArray(node)) return node.forEach((n) => paint(n, tint, ink))
   if (!node || typeof node !== 'object') return
@@ -53,7 +48,7 @@ function paint(node: unknown, tint: Rgb, ink: Rgb) {
  * so the box is 0.6 wide and the artboard is centred inside it.
  * Decorative: the member's name is always written next to it.
  */
-export function Hero({ character, color, moment = 'idle', size = 96, white }: { character: Character; color: MemberColor; moment?: Moment; size?: number; white?: boolean }) {
+export function Hero({ character, moment = 'idle', size = 96 }: { character: Character; moment?: Moment; size?: number }) {
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -61,17 +56,13 @@ export function Hero({ character, color, moment = 'idle', size = 96, white }: { 
     let anim: AnimationItem | undefined
     let cancelled = false
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const dark = matchMedia('(prefers-color-scheme: dark)')
 
     function play(m: Moment) {
       void load(character, m)
         .then((file) => {
           if (cancelled) return
           const data = structuredClone(file)
-          const style = getComputedStyle(el)
-          // A white hero stands on a coloured stage, so its line stays dark in both themes.
-          if (white) paint(data, [1, 1, 1, 1], rgb('#1f1f1a'))
-          else paint(data, rgb(style.getPropertyValue(`--member-${color}`)), rgb(style.getPropertyValue('--foreground')))
+          paint(data, WHITE, INK)
           const once = ONCE.includes(m)
           const next = lottie.loadAnimation({ container: el, renderer: 'svg', loop: !once && !still, autoplay: !still, animationData: data })
           // Under Reduce Motion show the resting pose: the last frame of a one-shot, the first of a loop.
@@ -82,15 +73,12 @@ export function Hero({ character, color, moment = 'idle', size = 96, white }: { 
         })
         .catch(() => {})
     }
-    const repaint = () => play(moment)
     play(moment)
-    dark.addEventListener('change', repaint)
     return () => {
       cancelled = true
-      dark.removeEventListener('change', repaint)
       anim?.destroy()
     }
-  }, [character, color, moment, white])
+  }, [character, moment])
 
   return (
     <div aria-hidden className="relative shrink-0 overflow-hidden" style={{ width: size * 0.6, height: size }}>
