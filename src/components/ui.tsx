@@ -62,10 +62,30 @@ export function Chip({ on, children, onClick }: { on?: boolean; children: ReactN
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={cx('min-h-11 rounded-4xl border px-4 text-sm font-medium', on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background')}
+      className={cx('min-h-11 rounded-4xl border px-4 text-sm font-medium', on ? 'border-foreground bg-foreground text-background' : 'border-input bg-background')}
     >
       {children}
     </button>
+  )
+}
+
+/** Pick one of a few short options: a quiet track with the chosen option raised. Never the primary colour, which is for the screen's one main action. */
+export function Segmented<T extends string>({ label, value, options, onChange, className }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void; className?: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className={cx('flex min-h-11 gap-1 rounded-lg bg-foreground/10 p-1', className)}>
+      {options.map(([v, text]) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={v === value}
+          onClick={() => onChange(v)}
+          className={cx('flex-1 rounded-md px-2 text-sm font-medium', v === value ? 'bg-background shadow-sm' : 'text-foreground/70')}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
   )
 }
 

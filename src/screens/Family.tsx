@@ -55,12 +55,10 @@ export function Family() {
             )}
           </div>
         ))}
-        {data.members.length < 5 && (
-          <Button variant="ghost" className="justify-start px-0" onClick={() => setAdding(true)}>
-            <Plus size={18} />
-            {t('ob.family.add')}
-          </Button>
-        )}
+        <Button variant="ghost" className="justify-start px-0" onClick={() => setAdding(true)}>
+          <Plus size={18} />
+          {t('ob.family.add')}
+        </Button>
       </Card>
 
       <GroupLabel>{t('fam.accounts')}</GroupLabel>
@@ -98,8 +96,8 @@ export function Family() {
       {adding && (
         <Sheet title={t('ob.family.add')} onClose={() => setAdding(false)}>
           <MemberForm
-            color={COLORS.find((c) => !data.members.some((m) => m.color === c)) ?? 'sand'}
-            submitLabel={t('common.add')}
+            color={COLORS[data.members.length % COLORS.length]}
+            primary
             onSubmit={(m) => {
               setAdding(false)
               void run(() => addMember(data.family.id, m))
