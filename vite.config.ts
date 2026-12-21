@@ -12,7 +12,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/apple-touch-icon.png'],
-      workbox: { globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg}'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      workbox: {
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg}'],
+        maximumFileSizeToCacheInBytes: 4_000_000,
+        // Hero animations are cached as they are first shown, so they also play offline.
+        runtimeCaching: [{ urlPattern: /\/heroes\/.*\.json$/, handler: 'CacheFirst', options: { cacheName: 'heroes' } }],
+      },
       manifest: {
         name: 'Lootka',
         short_name: 'Lootka',

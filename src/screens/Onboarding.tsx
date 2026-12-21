@@ -99,10 +99,10 @@ export function Onboarding() {
       {step === 'family' && (
         <>
           <p className="text-muted-foreground">{t('ob.family.sub')}</p>
-          <div className="flex min-h-32 flex-wrap items-end justify-center gap-x-3 gap-y-4 rounded-2xl bg-map-paper p-4">
+          <div className="flex min-h-32 flex-wrap items-end justify-center gap-x-2 gap-y-4 p-4">
             {members.map((m, i) => (
-              <div key={i} className="hop-in relative flex flex-col items-center gap-1">
-                <Hero character={m.character} color={m.color} />
+              <div key={i} className="relative flex flex-col items-center gap-1">
+                <Hero character={m.character} color={m.color} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
                 <span className="max-w-20 truncate text-xs font-medium">{m.name}</span>
                 {i > 0 && (
                   <button

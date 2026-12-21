@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FileUp, Plus } from 'lucide-react'
+import { Hero } from '../components/Hero'
 import { MonthSwitch } from '../components/MonthSwitch'
 import { Button, Chip, ErrorText, Field, GroupLabel, Input, Select, Sheet, cx } from '../components/ui'
 import { addManualTx, removeTx, sortTx, type Data } from '../lib/api'
@@ -67,7 +68,7 @@ function TxHead({ tx }: { tx: Tx }) {
 
 /** "Sort your loot": one unsorted entry at a time. */
 function SortSheet({ onClose }: { onClose: () => void }) {
-  const { data, reload } = useFamily()
+  const { data, me, reload } = useFamily()
   const [skipped, setSkipped] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -103,7 +104,10 @@ function SortSheet({ onClose }: { onClose: () => void }) {
         </>
       ) : (
         <>
-          <p className="text-[0.9375rem] font-medium">{t('sort.done')}</p>
+          <div className="flex items-end gap-3">
+            <Hero character={me.character} color={me.color} moment="cheer" />
+            <p className="flex-1 pb-4 text-[0.9375rem] font-medium">{t('sort.done')}</p>
+          </div>
           <Button full onClick={onClose}>
             {t('common.done')}
           </Button>

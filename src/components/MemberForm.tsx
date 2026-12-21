@@ -52,9 +52,11 @@ export function MemberForm({ self, color, submitLabel, onSubmit }: { self?: bool
               type="button"
               aria-pressed={character === c}
               onClick={() => setCharacter(c)}
-              className={cx('flex h-24 flex-col items-center justify-end gap-1 rounded-xl border pb-2 text-xs', character === c ? 'border-primary ring-2 ring-primary' : 'border-border')}
+              className={cx('flex h-28 flex-col items-center justify-end gap-1 rounded-xl pb-2 text-xs', character === c ? 'font-semibold' : 'text-muted-foreground')}
             >
-              <Hero character={c} color={color} size={56} />
+              <span className={cx('transition-opacity', character !== c && 'opacity-40')}>
+                <Hero character={c} color={color} size={64} moment={character === c ? 'wave' : 'idle'} />
+              </span>
               {t(`char.${c}`)}
             </button>
           ))}
