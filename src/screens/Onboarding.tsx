@@ -14,6 +14,12 @@ const LIFESTYLE = ['no_debt', 'travel', 'home', 'education', 'pension', 'parents
 const CONCERNS = ['disappears', 'debt', 'cant_save', 'big_expense'] as const
 
 /** "Build your family": everyone added shows up as a hero, standing together. */
+/** The first member stands in the centre; the others take turns joining on the right and the left. */
+function lineup<T>(members: T[]): [T, number][] {
+  const all = members.map((m, i): [T, number] => [m, i])
+  return [...all.filter(([, i]) => i > 0 && i % 2 === 0).reverse(), ...all.filter(([, i]) => i === 0 || i % 2 === 1)]
+}
+
 export function Onboarding() {
   useLang()
   const { reload } = useStore()
@@ -100,17 +106,17 @@ export function Onboarding() {
       {step === 'family' && (
         <>
           <p className="text-muted-foreground">{t('ob.family.sub')}</p>
-          <div className="flex flex-1 flex-wrap content-center items-end justify-center gap-x-2 gap-y-6 p-4">
-            {members.map((m, i) => (
-              <div key={i} className="relative flex flex-col items-center gap-1">
+          <div className="flex flex-1 items-center justify-center -space-x-5">
+            {lineup(members).map(([m, i]) => (
+              <div key={i} className="relative flex w-[77px] flex-col items-center gap-1">
                 <Hero character={m.character} size={128} moment={i === 0 ? 'wave' : i % 2 ? 'join-right' : 'join-left'} />
-                <span className="max-w-20 truncate text-xs font-medium">{m.name}</span>
+                <span className="max-w-14 truncate text-xs font-medium">{m.name}</span>
                 {i > 0 && (
                   <button
                     type="button"
                     aria-label={`${t('common.remove')}: ${m.name}`}
                     onClick={() => setMembers(members.filter((_, j) => j !== i))}
-                    className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full border border-border bg-card"
+                    className="absolute -top-4 left-1/2 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-card"
                   >
                     <X size={14} />
                   </button>

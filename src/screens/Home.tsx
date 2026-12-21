@@ -41,11 +41,11 @@ export function Home({ month, setMonth, go }: { month: string; setMonth: (m: str
     <div className="flex flex-col gap-4">
       <MonthSwitch month={month} setMonth={setMonth} />
 
-      <div className="flex flex-wrap items-end justify-center gap-x-2 gap-y-2 px-4 pt-2">
+      <div className="flex items-end justify-center -space-x-3 px-4 pt-2">
         {data.members.map((m) => (
-          <div key={m.id} className="flex flex-col items-center gap-1">
+          <div key={m.id} className="flex w-[58px] flex-col items-center gap-1">
             <Hero character={m.character} moment={m.id === me.id ? mood : 'idle'} />
-            <span className="max-w-20 truncate text-xs font-medium">{m.name}</span>
+            <span className="max-w-11 truncate text-xs font-medium">{m.name}</span>
           </div>
         ))}
       </div>
