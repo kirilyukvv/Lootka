@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 
 export function Auth() {
   const lang = useLang()
-  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,7 +17,14 @@ export function Auth() {
     setBusy(true)
     setError('')
     setNote('')
-    if (mode === 'in') {
+    if (mode === 'reset') {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + import.meta.env.BASE_URL })
+      if (error) setError(error.message)
+      else {
+        setNote(t('auth.resetSent'))
+        setMode('in')
+      }
+    } else if (mode === 'in') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setError(error.status === 400 ? t('err.login') : t('err.generic'))
     } else {
@@ -40,19 +47,55 @@ export function Auth() {
       <Field label={t('auth.email')}>
         <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <Field label={t('auth.password')} hint={mode === 'up' ? t('auth.passwordHint') : undefined}>
-        <Input type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-      </Field>
+      {mode !== 'reset' && (
+        <Field label={t('auth.password')} hint={mode === 'up' ? t('auth.passwordHint') : undefined}>
+          <Input type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+      )}
       <ErrorText>{error}</ErrorText>
       {note && <p className="text-sm">{note}</p>}
       <Button type="submit" full disabled={busy}>
-        {t(mode === 'in' ? 'auth.signIn' : 'auth.signUp')}
+        {t(mode === 'in' ? 'auth.signIn' : mode === 'up' ? 'auth.signUp' : 'auth.resetSend')}
       </Button>
+      {mode === 'in' && (
+        <Button variant="ghost" full onClick={() => setMode('reset')}>
+          {t('auth.forgot')}
+        </Button>
+      )}
       <Button variant="ghost" full onClick={() => setMode(mode === 'in' ? 'up' : 'in')}>
-        {t(mode === 'in' ? 'auth.toSignUp' : 'auth.toSignIn')}
+        {t(mode === 'in' ? 'auth.toSignUp' : mode === 'up' ? 'auth.toSignIn' : 'common.back')}
       </Button>
       <Button variant="ghost" className="self-center text-muted-foreground" onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}>
         {lang === 'en' ? 'Русский' : 'English'}
+      </Button>
+    </form>
+  )
+}
+
+export function NewPassword({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    const { error } = await supabase.auth.updateUser({ password })
+    setBusy(false)
+    if (error) setError(error.message)
+    else onDone()
+  }
+
+  return (
+    <form onSubmit={submit} className="mx-auto flex h-full max-w-md flex-col justify-center gap-4 p-6">
+      <h1 className="mb-4 text-[2rem] leading-10 font-semibold tracking-tight">{t('auth.newPassword')}</h1>
+      <Field label={t('auth.password')} hint={t('auth.passwordHint')}>
+        <Input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+      </Field>
+      <ErrorText>{error}</ErrorText>
+      <Button type="submit" full disabled={busy}>
+        {t('common.save')}
       </Button>
     </form>
   )

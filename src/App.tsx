@@ -3,7 +3,7 @@ import { Coins, House, Scroll, Users } from 'lucide-react'
 import { cx, Button } from './components/ui'
 import { t, useLang, type Key } from './lib/i18n'
 import { todayISO } from './lib/money'
-import { Auth } from './screens/Auth'
+import { Auth, NewPassword } from './screens/Auth'
 import { Family } from './screens/Family'
 import { Home } from './screens/Home'
 import { Money } from './screens/Money'
@@ -25,9 +25,10 @@ const TABS: { id: Tab; icon: typeof House; label: Key }[] = [
 
 export function App() {
   useLang()
-  const { session, data, error, reload } = useStore()
+  const { session, data, error, reload, recovery, endRecovery } = useStore()
 
   if (!session) return <Auth />
+  if (recovery) return <NewPassword onDone={endRecovery} />
   if (data === undefined)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
