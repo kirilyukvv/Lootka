@@ -128,9 +128,11 @@ const S = {
   'imp.unknown': ['I do not know this file yet. Kaspi Gold and Halyk PDF statements work for now.', 'Пока не знаю такой файл. Сейчас работают PDF-выписки Kaspi Gold и Halyk.'],
   'imp.mismatch': ['This statement looks different, we are on it. Nothing was saved.', 'Эта выписка выглядит иначе, уже разбираемся. Ничего не сохранено.'],
   'quest.title': ['Once', 'Один раз'],
+  'quest.blind': ['Blind periods: no statement covers these days', 'Слепые зоны: за эти дни нет выписок'],
+  'quest.blind.today': ['today', 'сегодня'],
   'quest.weekly': ['Every week', 'Каждую неделю'],
   'quest.week.t': ['Weekly upload', 'Выписка недели'],
-  'quest.week.d': ["Bring in this week's transactions, any day. One missed week is forgiven.", 'Загрузите операции за эту неделю, в любой день. Один пропуск прощается.'],
+  'quest.week.d': ["Bring in a statement that covers the last 7 days. Any day works, and one missed week is forgiven.", 'Загрузите выписку, в которой есть последние 7 дней. В любой день, один пропуск прощается.'],
   'quest.week.streak': ['weeks', 'нед.'],
   'quest.history.t': ['Bring in your history', 'Загрузить историю'],
   'quest.history.d': ['Add statements for as many years as you can. One year is bronze, three is silver, five is gold.', 'Добавьте выписки за столько лет, сколько сможете. Год — бронза, три — серебро, пять — золото.'],
@@ -215,6 +217,11 @@ export function useLang(): Lang {
 export function monthName(month: string): string {
   const s = new Date(`${month}-15`).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { month: 'long', year: 'numeric' })
   return s.charAt(0).toUpperCase() + s.slice(1).replace(' г.', '')
+}
+
+/** "29 Nov 2026" */
+export function shortDate(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export function dayName(date: string): string {

@@ -10,8 +10,8 @@ export interface Data {
   txs: Tx[]
   rules: Rule[]
   quests: string[]
-  /** When each statement was brought in, ISO timestamps. */
-  imports: string[]
+  /** Each statement brought in: when, for which account, and the days it covers. */
+  imports: { at: string; account: string; from: string | null; until: string | null }[]
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- rows are typed where they are used
@@ -46,7 +46,7 @@ export async function loadData(userId: string): Promise<Data | null> {
     allTxs(fid),
     supabase.from('rules').select('*').eq('family_id', fid),
     supabase.from('quest_log').select('quest').eq('family_id', fid),
-    supabase.from('imports').select('imported_at').eq('family_id', fid),
+    supabase.from('imports').select('imported_at, account_id, period_start, period_end').eq('family_id', fid),
   ])
   return {
     family: ok(family),
@@ -60,7 +60,7 @@ export async function loadData(userId: string): Promise<Data | null> {
     }),
     rules: ok(rules),
     quests: ok(quests).map((q: { quest: string }) => q.quest),
-    imports: ok(imports).map((i: { imported_at: string }) => i.imported_at),
+    imports: ok(imports).map((i: { imported_at: string; account_id: string; period_start: string | null; period_end: string | null }) => ({ at: i.imported_at, account: i.account_id, from: i.period_start, until: i.period_end })),
   }
 }
 

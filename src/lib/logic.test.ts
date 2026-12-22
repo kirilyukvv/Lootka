@@ -1,5 +1,5 @@
 import { builtInCategory } from './categories'
-import { history, weekly } from './logic'
+import { blindSpots, history, weekly } from './logic'
 import { expect, test } from 'vitest'
 import { lifeEvents, moneyMap, quests } from './logic'
 import type { Member, Tx } from './types'
@@ -60,13 +60,25 @@ test('history tiers grow with the months brought in', () => {
   expect(history(months(60))).toMatchObject({ level: 3, next: null })
 })
 
-test('weekly streak forgives one missed week', () => {
+test('weekly streak forgives one missed week and ignores old history', () => {
   const now = new Date(2026, 11, 23) // a Wednesday
-  const ago = (weeks: number) => new Date(2026, 11, 23 - weeks * 7).toISOString()
+  const day = (weeks: number, back = 0) => new Date(2026, 11, 23 - weeks * 7 - back)
+  const ago = (weeks: number) => ({ at: day(weeks).toISOString(), until: day(weeks, 2).toISOString().slice(0, 10) })
   expect(weekly([], now)).toMatchObject({ done: false, streak: 0 })
   expect(weekly([ago(0), ago(1), ago(2)], now)).toMatchObject({ done: true, streak: 3 })
   expect(weekly([ago(1), ago(2)], now)).toMatchObject({ done: false, streak: 2 })
   expect(weekly([ago(0), ago(2), ago(3)], now)).toMatchObject({ done: true, streak: 3 })
   expect(weekly([ago(0), ago(3)], now)).toMatchObject({ done: true, streak: 1 })
   expect(weekly([ago(0)], now).recent).toEqual([false, false, false, true])
+  // A statement that ends months ago is history, not this week's upload.
+  expect(weekly([{ at: now.toISOString(), until: '2025-12-31' }], now)).toMatchObject({ done: false, streak: 0 })
+})
+
+test('blind periods are the days no statement covers', () => {
+  const imp = (account: string, from: string, until: string) => ({ account, from, until })
+  const spots = blindSpots([imp('a', '2026-01-01', '2026-03-31'), imp('a', '2026-05-01', '2026-11-28'), imp('a', '2026-03-15', '2026-04-10'), imp('b', '2026-12-10', '2026-12-20')], '2026-12-22')
+  expect(spots).toEqual([
+    { account: 'a', from: '2026-11-29', to: null, days: 24 },
+    { account: 'a', from: '2026-04-11', to: '2026-04-30', days: 20 },
+  ])
 })
