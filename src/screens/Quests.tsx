@@ -3,8 +3,8 @@ import { Check } from 'lucide-react'
 import type { Go } from '../App'
 import { Button, GroupLabel, cx } from '../components/ui'
 import { confirmQuest } from '../lib/api'
-import { t, type Key } from '../lib/i18n'
-import { history, moneyMap, quests, weekly } from '../lib/logic'
+import { shortDate, t, type Key } from '../lib/i18n'
+import { blindSpots, history, moneyMap, quests, weekly } from '../lib/logic'
 import { money, todayISO } from '../lib/money'
 import { useFamily } from '../store'
 
@@ -27,6 +27,7 @@ export function Quests({ go }: { go: Go }) {
 
   const hist = history(data.txs)
   const week = weekly(data.imports)
+  const blind = blindSpots(data.imports, todayISO())
 
   return (
     <div className="flex flex-col gap-3">
@@ -56,6 +57,28 @@ export function Quests({ go }: { go: Go }) {
           </Button>
         )}
       </div>
+
+      {blind.length > 0 && (
+        <div className="px-1">
+          <p className="font-medium">{t('quest.blind')}</p>
+          <ul className="text-muted-foreground">
+            {blind.slice(0, 5).map((b) => {
+              const a = data.accounts.find((x) => x.id === b.account)
+              return (
+                <li key={b.account + b.from} className="flex justify-between gap-3">
+                  <span className="truncate">
+                    {a?.name}
+                    {a?.last4 && ` ·${a.last4}`}
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {shortDate(b.from)} – {b.to ? shortDate(b.to) : t('quest.blind.today')}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
 
       <GroupLabel>{t('quest.title')}</GroupLabel>
       {list.map((q) => (

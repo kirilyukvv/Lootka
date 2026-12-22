@@ -105,6 +105,43 @@ export function weekly(imports: { at: string; until: string | null }[], now = ne
   return { done, streak, recent: [3, 2, 1, 0].map((n) => weeks.has(current - n)) }
 }
 
+export interface Blind {
+  account: string
+  from: string
+  /** Null when the blind period runs up to today. */
+  to: string | null
+  days: number
+}
+
+const dayNo = (iso: string) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY)
+const isoOf = (n: number) => new Date(n * DAY).toISOString().slice(0, 10)
+
+/**
+ * Days no statement covers, per account: holes between statements, and the stretch since the last one
+ * once it is more than a week old. Newest first.
+ */
+export function blindSpots(imports: { account: string; from: string | null; until: string | null }[], today: string): Blind[] {
+  const byAccount = new Map<string, [number, number][]>()
+  for (const i of imports) {
+    if (!i.from || !i.until) continue
+    const list = byAccount.get(i.account) ?? []
+    byAccount.set(i.account, list)
+    list.push([dayNo(i.from), dayNo(i.until)])
+  }
+  const now = dayNo(today)
+  const out: Blind[] = []
+  for (const [account, spans] of byAccount) {
+    spans.sort((a, b) => a[0] - b[0])
+    let end = spans[0][1]
+    for (const [from, until] of spans) {
+      if (from > end + 1) out.push({ account, from: isoOf(end + 1), to: isoOf(from - 1), days: from - end - 1 })
+      end = Math.max(end, until)
+    }
+    if (now - end > 7) out.push({ account, from: isoOf(end + 1), to: null, days: now - end })
+  }
+  return out.sort((a, b) => (a.from < b.from ? 1 : -1))
+}
+
 export interface QuestState {
   key: 'history' | 'free' | 'council'
   done: boolean
