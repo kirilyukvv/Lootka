@@ -36,6 +36,13 @@ export function parseKaspi(items: TextItem[]): ParsedAccount {
   const account = all.match(/Номер счета:?\s*(KZ\w+)/)
   if (!period || !card) throw new StatementError('unknown_format', 'kaspi header')
 
+  // The header prints the surname beside the card number and the first name beside the account number.
+  // Transfers in other people's statements name this person as "First S.".
+  const beside = (label: RegExp) => lines.find((l) => l.length > 1 && l.slice(1).some((i) => label.test(i.str)))?.[0].str.trim()
+  const surname = beside(/Номер карты/)
+  const firstName = beside(/Номер счета/)
+  const holder = surname && firstName ? `${firstName} ${surname[0]}.` : undefined
+
   const totals = new Map<OpType, number>()
   let closing: number | undefined
   const rows: Omit<ParsedRow, 'fingerprint'>[] = []
@@ -84,6 +91,7 @@ export function parseKaspi(items: TextItem[]): ParsedAccount {
     bank: 'kaspi',
     currency: 'KZT',
     last4: account ? account[1].slice(-4) : card[1],
+    holder,
     periodStart: iso(period[1]),
     periodEnd: iso(period[2]),
     closingBalance: closing,

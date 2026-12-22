@@ -24,6 +24,8 @@ export interface ParsedAccount {
   bank: 'kaspi' | 'halyk'
   currency: string
   last4: string
+  /** The account owner as other people's statements name them, such as "Anna K.". */
+  holder?: string
   periodStart: string
   periodEnd: string
   closingBalance?: number

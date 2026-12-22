@@ -118,12 +118,14 @@ export async function saveImport(data: Data, me: Member, parsed: ParsedAccount[]
       account = ok(
         await supabase
           .from('accounts')
-          .insert({ family_id: fid, member_id: owners[i] ?? me.id, name, bank: p.bank, type: 'card', currency: p.currency, last4: p.last4, ...balance })
+          .insert({ family_id: fid, member_id: owners[i] ?? me.id, name, bank: p.bank, type: 'card', currency: p.currency, last4: p.last4, holder: p.holder ?? null, ...balance })
           .select()
           .single(),
       ) as Account
-    } else if (p.closingBalance != null && (!account.balance_date || account.balance_date <= p.periodEnd)) {
-      ok(await supabase.from('accounts').update(balance).eq('id', account.id))
+    } else {
+      const fresh = p.closingBalance != null && (!account.balance_date || account.balance_date <= p.periodEnd)
+      const set = { ...(fresh ? balance : {}), ...(p.holder && p.holder !== account.holder ? { holder: p.holder } : {}) }
+      if (Object.keys(set).length) ok(await supabase.from('accounts').update(set).eq('id', account.id))
     }
     const imp = ok(
       await supabase
