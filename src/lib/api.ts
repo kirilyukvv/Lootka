@@ -10,6 +10,8 @@ export interface Data {
   txs: Tx[]
   rules: Rule[]
   quests: string[]
+  /** When each statement was brought in, ISO timestamps. */
+  imports: string[]
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- rows are typed where they are used
@@ -37,13 +39,14 @@ export async function loadData(userId: string): Promise<Data | null> {
   const mine = ok(await supabase.from('members').select('family_id').eq('user_id', userId).maybeSingle())
   if (!mine) return null
   const fid = mine.family_id
-  const [family, members, accounts, txs, rules, quests] = await Promise.all([
+  const [family, members, accounts, txs, rules, quests, imports] = await Promise.all([
     supabase.from('families').select('*').eq('id', fid).single(),
     supabase.from('members').select('*').eq('family_id', fid).order('created_at'),
     supabase.from('accounts').select('*').eq('family_id', fid).order('created_at'),
     allTxs(fid),
     supabase.from('rules').select('*').eq('family_id', fid),
     supabase.from('quest_log').select('quest').eq('family_id', fid),
+    supabase.from('imports').select('imported_at').eq('family_id', fid),
   ])
   return {
     family: ok(family),
@@ -57,6 +60,7 @@ export async function loadData(userId: string): Promise<Data | null> {
     }),
     rules: ok(rules),
     quests: ok(quests).map((q: { quest: string }) => q.quest),
+    imports: ok(imports).map((i: { imported_at: string }) => i.imported_at),
   }
 }
 

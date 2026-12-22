@@ -56,16 +56,62 @@ export function lifeEvents(members: Member[], year = new Date().getFullYear()): 
   return out.sort((a, b) => a.years - b.years)
 }
 
-export interface QuestState {
-  key: 'scout' | 'free' | 'council'
-  done: boolean
-  progress?: [number, number]
+/** Years of history that earn a bigger achievement each. */
+export const HISTORY_TIERS = [1, 3, 5]
+
+export interface History {
+  months: number
+  /** How many tiers are reached: 0 none, 1 bronze, 2 silver, 3 gold. */
+  level: number
+  /** Years needed for the next tier, or null at the top. */
+  next: number | null
 }
 
-/** Week-one quests. Each is checked against real data, except "free", which the family confirms. */
+/** The one-time history mission: the more months of transactions the family brings in, the bigger the achievement. */
+export function history(txs: Tx[]): History {
+  const months = new Set(txs.map((t) => t.date.slice(0, 7))).size
+  const level = HISTORY_TIERS.filter((y) => months >= y * 12).length
+  return { months, level, next: HISTORY_TIERS[level] ?? null }
+}
+
+const DAY = 86400000
+/** Monday of the week a date falls in, as a day number. */
+const weekOf = (d: Date) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - 4 * DAY) / (7 * DAY))
+
+export interface Weekly {
+  done: boolean
+  /** Weeks with an upload in the current run, counting this week once it is done. */
+  streak: number
+  /** The last four weeks, oldest first, the current week last. */
+  recent: boolean[]
+}
+
+/**
+ * The weekly habit: bring in this week's transactions, on any day of the week.
+ * One missed week is forgiven and does not count; two in a row end the streak.
+ */
+export function weekly(imports: string[], now = new Date()): Weekly {
+  const weeks = new Set(imports.map((i) => weekOf(new Date(i))))
+  const current = weekOf(now)
+  const done = weeks.has(current)
+  let streak = 0
+  for (let w = current; w > current - 520; w--) {
+    if (weeks.has(w)) streak++
+    else if (w === current) continue // this week is still open
+    else if (!weeks.has(w - 1)) break
+  }
+  return { done, streak, recent: [3, 2, 1, 0].map((n) => weeks.has(current - n)) }
+}
+
+export interface QuestState {
+  key: 'history' | 'free' | 'council'
+  done: boolean
+}
+
+/** One-time quests. Each is checked against real data, except "free", which the family confirms. */
 export function quests(txs: Tx[], members: Member[], confirmed: string[]): QuestState[] {
   return [
-    { key: 'scout', done: txs.length > 0 },
+    { key: 'history', done: history(txs).level > 0 },
     { key: 'free', done: confirmed.includes('free') },
     { key: 'council', done: members.filter((m) => m.user_id).length >= 2 },
   ]
