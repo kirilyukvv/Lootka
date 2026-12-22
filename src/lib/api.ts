@@ -111,7 +111,8 @@ export async function saveImport(data: Data, me: Member, parsed: ParsedAccount[]
   const result: ImportResult = { added: 0, skipped: 0, matched: 0 }
   for (const [i, p] of parsed.entries()) {
     if (!p.rows.length) continue
-    let account = data.accounts.find((a) => a.bank === p.bank && a.last4 === p.last4 && a.currency === p.currency)
+    const same = (last4?: string) => data.accounts.find((a) => a.bank === p.bank && a.last4 === last4 && a.currency === p.currency)
+    let account = same(p.last4) ?? same(p.cardLast4)
     const balance = p.closingBalance == null ? {} : { balance: p.closingBalance, balance_date: p.periodEnd }
     if (!account) {
       const name = `${p.bank === 'kaspi' ? 'Kaspi Gold' : 'Halyk'} ${p.currency}`
@@ -124,7 +125,7 @@ export async function saveImport(data: Data, me: Member, parsed: ParsedAccount[]
       ) as Account
     } else {
       const fresh = p.closingBalance != null && (!account.balance_date || account.balance_date <= p.periodEnd)
-      const set = { ...(fresh ? balance : {}), ...(p.holder && p.holder !== account.holder ? { holder: p.holder } : {}) }
+      const set = { ...(fresh ? balance : {}), ...(p.holder && p.holder !== account.holder ? { holder: p.holder } : {}), ...(account.last4 !== p.last4 ? { last4: p.last4 } : {}) }
       if (Object.keys(set).length) ok(await supabase.from('accounts').update(set).eq('id', account.id))
     }
     const imp = ok(

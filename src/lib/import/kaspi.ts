@@ -91,6 +91,7 @@ export function parseKaspi(items: TextItem[]): ParsedAccount {
     bank: 'kaspi',
     currency: 'KZT',
     last4: account ? account[1].slice(-4) : card[1],
+    cardLast4: card[1],
     holder,
     periodStart: iso(period[1]),
     periodEnd: iso(period[2]),

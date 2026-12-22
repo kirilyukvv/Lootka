@@ -24,6 +24,8 @@ export interface ParsedAccount {
   bank: 'kaspi' | 'halyk'
   currency: string
   last4: string
+  /** The card's last 4 digits when `last4` is the account's: accounts saved by card before are found by it. */
+  cardLast4?: string
   /** The account owner as other people's statements name them, such as "Anna K.". */
   holder?: string
   periodStart: string
