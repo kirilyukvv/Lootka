@@ -60,13 +60,16 @@ test('history tiers grow with the months brought in', () => {
   expect(history(months(60))).toMatchObject({ level: 3, next: null })
 })
 
-test('weekly streak forgives one missed week', () => {
+test('weekly streak forgives one missed week and ignores old history', () => {
   const now = new Date(2026, 11, 23) // a Wednesday
-  const ago = (weeks: number) => new Date(2026, 11, 23 - weeks * 7).toISOString()
+  const day = (weeks: number, back = 0) => new Date(2026, 11, 23 - weeks * 7 - back)
+  const ago = (weeks: number) => ({ at: day(weeks).toISOString(), until: day(weeks, 2).toISOString().slice(0, 10) })
   expect(weekly([], now)).toMatchObject({ done: false, streak: 0 })
   expect(weekly([ago(0), ago(1), ago(2)], now)).toMatchObject({ done: true, streak: 3 })
   expect(weekly([ago(1), ago(2)], now)).toMatchObject({ done: false, streak: 2 })
   expect(weekly([ago(0), ago(2), ago(3)], now)).toMatchObject({ done: true, streak: 3 })
   expect(weekly([ago(0), ago(3)], now)).toMatchObject({ done: true, streak: 1 })
   expect(weekly([ago(0)], now).recent).toEqual([false, false, false, true])
+  // A statement that ends months ago is history, not this week's upload.
+  expect(weekly([{ at: now.toISOString(), until: '2025-12-31' }], now)).toMatchObject({ done: false, streak: 0 })
 })

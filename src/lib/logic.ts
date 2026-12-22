@@ -88,10 +88,12 @@ export interface Weekly {
 
 /**
  * The weekly habit: bring in this week's transactions, on any day of the week.
+ * Only a fresh statement counts: one that reaches into the 7 days before it was brought in. Old history does not.
  * One missed week is forgiven and does not count; two in a row end the streak.
  */
-export function weekly(imports: string[], now = new Date()): Weekly {
-  const weeks = new Set(imports.map((i) => weekOf(new Date(i))))
+export function weekly(imports: { at: string; until: string | null }[], now = new Date()): Weekly {
+  const fresh = imports.filter((i) => i.until && new Date(i.at).getTime() - new Date(i.until).getTime() < 8 * DAY)
+  const weeks = new Set(fresh.map((i) => weekOf(new Date(i.at))))
   const current = weekOf(now)
   const done = weeks.has(current)
   let streak = 0
