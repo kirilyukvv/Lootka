@@ -35,6 +35,7 @@ export interface Account {
   currency: string
   last4: string | null
   balance: number | null
+  holder: string | null
   balance_date: string | null
 }
 

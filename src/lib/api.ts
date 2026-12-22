@@ -10,6 +10,8 @@ export interface Data {
   txs: Tx[]
   rules: Rule[]
   quests: string[]
+  /** When each statement was brought in, ISO timestamps. */
+  imports: string[]
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- rows are typed where they are used
@@ -37,13 +39,14 @@ export async function loadData(userId: string): Promise<Data | null> {
   const mine = ok(await supabase.from('members').select('family_id').eq('user_id', userId).maybeSingle())
   if (!mine) return null
   const fid = mine.family_id
-  const [family, members, accounts, txs, rules, quests] = await Promise.all([
+  const [family, members, accounts, txs, rules, quests, imports] = await Promise.all([
     supabase.from('families').select('*').eq('id', fid).single(),
     supabase.from('members').select('*').eq('family_id', fid).order('created_at'),
     supabase.from('accounts').select('*').eq('family_id', fid).order('created_at'),
     allTxs(fid),
     supabase.from('rules').select('*').eq('family_id', fid),
     supabase.from('quest_log').select('quest').eq('family_id', fid),
+    supabase.from('imports').select('imported_at').eq('family_id', fid),
   ])
   return {
     family: ok(family),
@@ -57,6 +60,7 @@ export async function loadData(userId: string): Promise<Data | null> {
     }),
     rules: ok(rules),
     quests: ok(quests).map((q: { quest: string }) => q.quest),
+    imports: ok(imports).map((i: { imported_at: string }) => i.imported_at),
   }
 }
 
@@ -107,19 +111,22 @@ export async function saveImport(data: Data, me: Member, parsed: ParsedAccount[]
   const result: ImportResult = { added: 0, skipped: 0, matched: 0 }
   for (const [i, p] of parsed.entries()) {
     if (!p.rows.length) continue
-    let account = data.accounts.find((a) => a.bank === p.bank && a.last4 === p.last4 && a.currency === p.currency)
+    const same = (last4?: string) => data.accounts.find((a) => a.bank === p.bank && a.last4 === last4 && a.currency === p.currency)
+    let account = same(p.last4) ?? same(p.cardLast4)
     const balance = p.closingBalance == null ? {} : { balance: p.closingBalance, balance_date: p.periodEnd }
     if (!account) {
       const name = `${p.bank === 'kaspi' ? 'Kaspi Gold' : 'Halyk'} ${p.currency}`
       account = ok(
         await supabase
           .from('accounts')
-          .insert({ family_id: fid, member_id: owners[i] ?? me.id, name, bank: p.bank, type: 'card', currency: p.currency, last4: p.last4, ...balance })
+          .insert({ family_id: fid, member_id: owners[i] ?? me.id, name, bank: p.bank, type: 'card', currency: p.currency, last4: p.last4, holder: p.holder ?? null, ...balance })
           .select()
           .single(),
       ) as Account
-    } else if (p.closingBalance != null && (!account.balance_date || account.balance_date <= p.periodEnd)) {
-      ok(await supabase.from('accounts').update(balance).eq('id', account.id))
+    } else {
+      const fresh = p.closingBalance != null && (!account.balance_date || account.balance_date <= p.periodEnd)
+      const set = { ...(fresh ? balance : {}), ...(p.holder && p.holder !== account.holder ? { holder: p.holder } : {}), ...(account.last4 !== p.last4 ? { last4: p.last4 } : {}) }
+      if (Object.keys(set).length) ok(await supabase.from('accounts').update(set).eq('id', account.id))
     }
     const imp = ok(
       await supabase

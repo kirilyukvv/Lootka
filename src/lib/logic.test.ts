@@ -1,4 +1,5 @@
 import { builtInCategory } from './categories'
+import { history, weekly } from './logic'
 import { expect, test } from 'vitest'
 import { lifeEvents, moneyMap, quests } from './logic'
 import type { Member, Tx } from './types'
@@ -39,7 +40,7 @@ test('life events come from ages, nearest first', () => {
 
 test('quests are checked against data', () => {
   const q = quests([tx(-1, 'cafes'), tx(-1, null)], [member('A', 'self', 1990, 'u1'), member('B', 'partner', 1990, 'u2')], ['free'])
-  expect(q.map((x) => x.done)).toEqual([true, true, true])
+  expect(q.map((x) => x.done)).toEqual([false, true, true])
 })
 
 test('every row gets a category without asking anyone', () => {
@@ -49,4 +50,23 @@ test('every row gets a category without asking anyone', () => {
   expect(builtInCategory('someone', 'topup', 5000)).toBe('transfers_in')
   expect(builtInCategory('зарплата', 'topup', 500000)).toBe('salary')
   expect(builtInCategory('банкомат', 'withdrawal', -10000)).toBe('cash')
+})
+
+test('history tiers grow with the months brought in', () => {
+  const months = (n: number) => Array.from({ length: n }, (_, i) => ({ ...tx(-1, 'cafes'), date: `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-05` }))
+  expect(history(months(5))).toMatchObject({ months: 5, level: 0, next: 1 })
+  expect(history(months(12))).toMatchObject({ level: 1, next: 3 })
+  expect(history(months(40))).toMatchObject({ level: 2, next: 5 })
+  expect(history(months(60))).toMatchObject({ level: 3, next: null })
+})
+
+test('weekly streak forgives one missed week', () => {
+  const now = new Date(2026, 11, 23) // a Wednesday
+  const ago = (weeks: number) => new Date(2026, 11, 23 - weeks * 7).toISOString()
+  expect(weekly([], now)).toMatchObject({ done: false, streak: 0 })
+  expect(weekly([ago(0), ago(1), ago(2)], now)).toMatchObject({ done: true, streak: 3 })
+  expect(weekly([ago(1), ago(2)], now)).toMatchObject({ done: false, streak: 2 })
+  expect(weekly([ago(0), ago(2), ago(3)], now)).toMatchObject({ done: true, streak: 3 })
+  expect(weekly([ago(0), ago(3)], now)).toMatchObject({ done: true, streak: 1 })
+  expect(weekly([ago(0)], now).recent).toEqual([false, false, false, true])
 })
